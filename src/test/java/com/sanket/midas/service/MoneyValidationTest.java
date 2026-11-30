@@ -20,7 +20,7 @@ class MoneyValidationTest {
         AccountRepository accounts = mock(AccountRepository.class);
         BankTransactionRepository transactions = mock(BankTransactionRepository.class);
         OutboxService outbox = mock(OutboxService.class);
-        AccountService service = new AccountService(accounts, transactions, outbox, mock(LedgerService.class));
+        AccountService service = ServiceTestFixture.accounts(accounts, transactions, outbox, mock(LedgerService.class));
 
         BigDecimal[] invalid = {null, BigDecimal.ZERO, new BigDecimal("-1.00"),
                 new BigDecimal("0.001"), new BigDecimal("10000000000000000.00")};
@@ -38,7 +38,7 @@ class MoneyValidationTest {
         AccountRepository accounts = mock(AccountRepository.class);
         BankTransactionRepository transactions = mock(BankTransactionRepository.class);
         OutboxService outbox = mock(OutboxService.class);
-        AccountService service = new AccountService(accounts, transactions, outbox, mock(LedgerService.class));
+        AccountService service = ServiceTestFixture.accounts(accounts, transactions, outbox, mock(LedgerService.class));
 
         BigDecimal[] invalid = {null, new BigDecimal("-0.01"),
                 new BigDecimal("1.001"), new BigDecimal("10000000000000000.00")};

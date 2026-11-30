@@ -68,7 +68,7 @@ public class IncentiveService {
         }
 
         Account account =
-                accountRepository.findById(event.accountId())
+                accountRepository.findLockedById(event.accountId())
                         .orElseThrow(() ->
                                 new IllegalStateException(
                                         "Account with ID "
@@ -77,6 +77,8 @@ public class IncentiveService {
                                 )
                         );
 
+        // Recheck after acquiring the same account lock used by transfers and cash operations.
+        if (rewardRepository.findByTransactionId(event.transactionId()).isPresent()) return;
         ledger.initialize(account, false);
         account.setBalance(
                 account.getBalance().add(rewardAmount)

@@ -66,7 +66,7 @@ class IncentiveServiceTest {
         when(rewardRepository.findByTransactionId(101L))
                 .thenReturn(Optional.empty());
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(account));
 
         incentiveService.processEvent(event);
@@ -189,7 +189,7 @@ class IncentiveServiceTest {
                 .save(any(Reward.class));
 
         verify(accountRepository, never())
-                .findById(anyLong());
+                .findLockedById(anyLong());
 
         verify(accountRepository, never())
                 .save(any(Account.class));
@@ -220,7 +220,7 @@ class IncentiveServiceTest {
         when(rewardRepository.findByTransactionId(105L))
                 .thenReturn(Optional.empty());
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(account));
 
         incentiveService.processEvent(event);

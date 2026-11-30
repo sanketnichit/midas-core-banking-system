@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (development)
+
+- Split account lifecycle, cash operations, transfer orchestration, idempotency and transaction recording into separate services behind the existing API.
+- Acquire pessimistic account locks in deterministic order and recheck reward deduplication under the account lock.
+- Add system-wide reconciliation and contention/invariant tests.
+- Add a repeatable synthetic write-contention benchmark.
+
+
 ## 1.0.0
 
 - Monetary input validation and database-level integrity checks.

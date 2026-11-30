@@ -491,3 +491,11 @@ A live CI smoke check starts the packaged application, creates synthetic account
 - [Release notes](CHANGELOG.md)
 
 The CI verification artifact includes browser screenshots captured against synthetic data when the browser checks complete successfully. See the Actions run associated with the release for the measured evidence.
+
+## Concurrency and system reconciliation (1.1 development)
+
+The public account service remains a transactional facade over account lifecycle, cash operations, transfer orchestration, idempotency and shared transaction recording. All balance-changing paths acquire PostgreSQL account row locks; transfers take both locks in ascending ID order. Optimistic version checks remain as a secondary safeguard. A keyed operation acquires its advisory key lock before account locks.
+
+Operator-only `GET /api/ledger/reconciliation` returns global journal totals, counts of mismatched and uninitialized accounts, orphan customer codes and reconciliation status. Offsetting account errors cannot cancel each other out in the mismatch count. A balanced journal total is a structural invariant, not by itself proof of complete transaction history.
+
+For a controlled synthetic write-contention check against a local running instance, set MIDAS_API_TOKEN and run `python scripts/benchmark_writes.py --requests 40 --workers 4`. The script creates two accounts, submits opposing ten-paise transfers with unique keys, checks their balances and reconciliation, and emits observed throughput and latency. It changes synthetic data; never run it against real accounts. CI records the result separately from the read benchmark.

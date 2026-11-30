@@ -21,7 +21,7 @@ flowchart TD
 
 ## Transaction boundaries
 
-Account balance, transaction record, journal entry and outbox record commit together. A keyed request obtains a transaction-scoped PostgreSQL advisory lock and checks the unique stored key before mutating balances. Different operation types, accounts or amounts using the same key conflict. Optimistic account versions prevent silent lost updates. A conflicting concurrent write can fail and must be retried by the client with the same key.
+Account balance, transaction record, journal entry and outbox record commit together. A keyed request obtains a transaction-scoped PostgreSQL advisory lock and checks the unique stored key before mutating balances. Different operation types, accounts or amounts using the same key conflict. The AccountService facade delegates to AccountLifecycleService, CashOperationService, TransferOrchestrator, IdempotencyGuard and TransactionRecorder. Monetary writes and rewards acquire pessimistic account locks; transfers take both rows in ascending ID order. Optimistic versions remain a secondary safeguard. Lock timeouts and other transient failures may still require retry with the same key.
 
 Outbox workers acquire one row at a time using SKIP LOCKED and persist retry state. A send acknowledged before a process crash can be delivered again; the consumer validates against the persisted transaction and the reward transaction ID is unique. This is at-least-once delivery, not distributed exactly-once semantics.
 
@@ -36,3 +36,5 @@ Docker Compose supplies PostgreSQL and Kafka, with optional app packaging. Flywa
 ## Limits
 
 This project does not model multi-currency settlement, regulated banking, customer KYC, external payment rails or production HA. See [security model](../SECURITY.md).
+
+System reconciliation counts per-account mismatches, uninitialized accounts and orphan customer ledger codes from a consistent snapshot. A net-zero journal does not establish completeness on its own.

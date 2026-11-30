@@ -39,12 +39,7 @@ class AccountServiceTest {
     @BeforeEach
     void setUp() {
         accountService =
-                new AccountService(
-                        accountRepository,
-                        bankTransactionRepository,
-                        outboxService,
-                        mock(LedgerService.class)
-                );
+                ServiceTestFixture.accounts(accountRepository, bankTransactionRepository, outboxService, mock(LedgerService.class));
     }
 
     @Test
@@ -96,7 +91,7 @@ class AccountServiceTest {
                         new BigDecimal("1000.00")
                 );
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(account));
 
         when(accountRepository.save(any(Account.class)))
@@ -132,7 +127,7 @@ class AccountServiceTest {
                         new BigDecimal("1000.00")
                 );
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(account));
 
         when(accountRepository.save(any(Account.class)))
@@ -175,10 +170,10 @@ class AccountServiceTest {
                         new BigDecimal("500.00")
                 );
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(sender));
 
-        when(accountRepository.findById(2L))
+        when(accountRepository.findLockedById(2L))
                 .thenReturn(Optional.of(recipient));
 
         when(accountRepository.save(any(Account.class)))
@@ -221,7 +216,7 @@ class AccountServiceTest {
                         new BigDecimal("200.00")
                 );
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(account));
 
         assertThrows(
@@ -263,10 +258,10 @@ class AccountServiceTest {
                         new BigDecimal("500.00")
                 );
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(sender));
 
-        when(accountRepository.findById(2L))
+        when(accountRepository.findLockedById(2L))
                 .thenReturn(Optional.of(recipient));
 
         assertThrows(
@@ -319,7 +314,7 @@ class AccountServiceTest {
     @Test
     void shouldRejectDepositForMissingAccount() {
 
-        when(accountRepository.findById(99L))
+        when(accountRepository.findLockedById(99L))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -331,7 +326,7 @@ class AccountServiceTest {
         );
 
         verify(accountRepository)
-                .findById(99L);
+                .findLockedById(99L);
 
         verify(accountRepository, never())
                 .save(any(Account.class));
@@ -345,7 +340,9 @@ class AccountServiceTest {
     @Test
     void shouldRejectTransferWhenSenderDoesNotExist() {
 
-        when(accountRepository.findById(99L))
+        when(accountRepository.findLockedById(2L)).thenReturn(Optional.of(
+                new Account("Recipient", "recipient@example.com", BigDecimal.ZERO)));
+        when(accountRepository.findLockedById(99L))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -358,7 +355,7 @@ class AccountServiceTest {
         );
 
         verify(accountRepository)
-                .findById(99L);
+                .findLockedById(99L);
 
         verify(accountRepository, never())
                 .save(any(Account.class));
@@ -386,10 +383,10 @@ class AccountServiceTest {
                         new BigDecimal("500.00")
                 );
 
-        when(accountRepository.findById(1L))
+        when(accountRepository.findLockedById(1L))
                 .thenReturn(Optional.of(sender));
 
-        when(accountRepository.findById(2L))
+        when(accountRepository.findLockedById(2L))
                 .thenReturn(Optional.of(recipient));
 
         when(accountRepository.save(sender))

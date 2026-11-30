@@ -64,11 +64,13 @@ jobs:
         run: |
           ./mvnw -B package -DskipTests
           export MIDAS_API_TOKEN="$(openssl rand -hex 32)"
-          java -jar target/midas-core-1.0.0.jar > target/smoke-server.log 2>&1 &
+          java -jar target/midas-core-1.1.0-SNAPSHOT.jar > target/smoke-server.log 2>&1 &
           APP_PID=$!
           trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
           python3 scripts/smoke_test.py
           python3 scripts/browser_check.py
+          python3 scripts/benchmark_writes.py --requests 40 --workers 4 > target/write-benchmark.json
+          cat target/write-benchmark.json
 
       - name: Verify full Docker deployment
         run: |
@@ -85,19 +87,9 @@ jobs:
             target/surefire-reports/
             target/smoke-server.log
             target/benchmark.json
+            target/write-benchmark.json
             target/screenshots/
           if-no-files-found: ignore
-
-      - name: Upload release assets
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: midas-release-assets
-          path: |
-            target/midas-core-1.0.0.jar
-            target/benchmark.json
-            target/screenshots/*.png
-          if-no-files-found: error
 
       - name: Stop infrastructure
         if: always()
@@ -105,25 +97,3 @@ jobs:
         env:
           MIDAS_API_TOKEN: cleanup-only-placeholder-0123456789
 
-  release:
-    name: Publish verified v1.0.0
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: midas-release-assets
-          path: release-assets
-      - name: Publish once after verification
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          if gh release view v1.0.0 >/dev/null 2>&1; then
-            echo "v1.0.0 already exists; leaving it unchanged."
-            exit 0
-          fi
-          gh release create v1.0.0 --target "$GITHUB_SHA" --title "Midas Core v1.0.0" --notes "Local banking portfolio demonstration. Includes account-scoped credentials, keyed cash operations and transfers, balanced journal, Kafka recovery, Flyway, operator/customer console and Docker deployment. The packaged app, integration suite, browser checks and Docker smoke checks passed before publication. Benchmark is a synthetic read-only CI measurement, not production capacity." release-assets/midas-core-1.0.0.jar release-assets/benchmark.json release-assets/screenshots/*.png

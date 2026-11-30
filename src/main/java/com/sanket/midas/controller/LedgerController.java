@@ -1,6 +1,7 @@
 package com.sanket.midas.controller;
 
 import com.sanket.midas.service.LedgerService;
+import com.sanket.midas.service.SystemReconciliationService;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -8,8 +9,16 @@ import org.springframework.web.bind.annotation.*;
 public class LedgerController {
     private final LedgerService ledger;
 
-    public LedgerController(LedgerService ledger) {
+    private final SystemReconciliationService system;
+
+    public LedgerController(LedgerService ledger, SystemReconciliationService system) {
         this.ledger = ledger;
+        this.system = system;
+    }
+
+    @GetMapping("/reconciliation")
+    public SystemReconciliationService.Summary reconcileSystem() {
+        return system.reconcile();
     }
 
     @GetMapping("/accounts/{id}/reconciliation")
