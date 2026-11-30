@@ -291,17 +291,17 @@ Transfer                    +₹500
 Recipient after transfer    ₹5500
 ```
 
+## Monetary Input Rules
+
+Opening balances must be non-negative. Deposits, withdrawals and transfers must be strictly positive. All input amounts accept up to 16 integer digits and two decimal places; excess precision is rejected rather than rounded. The service validates these rules independently of HTTP request validation.
+
+This is a local learning backend; it does not yet enforce authenticated account ownership or API request idempotency. Do not expose it publicly or use real financial data.
+
 ## Testing
 
 The project includes unit and controller tests covering account operations, transfers, validation, exception handling, incentives, and the Outbox service.
 
-Current test suite:
-
-```text
-32 tests
-0 failures
-0 errors
-```
+The suite includes monetary boundary tests at the API and service layers. See GitHub Actions for the latest test results.
 
 Run the tests with:
 

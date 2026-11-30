@@ -4,6 +4,7 @@ import com.sanket.midas.entity.Account;
 import com.sanket.midas.entity.BankTransaction;
 import com.sanket.midas.exception.AccountNotFoundException;
 import com.sanket.midas.exception.InsufficientBalanceException;
+import com.sanket.midas.validation.MoneyAmounts;
 import com.sanket.midas.exception.SelfTransferException;
 import com.sanket.midas.kafka.BankingEvent;
 import com.sanket.midas.repository.AccountRepository;
@@ -39,6 +40,8 @@ public class AccountService {
             String email,
             BigDecimal balance) {
 
+        MoneyAmounts.requireOpeningBalance(balance);
+
         Account account =
                 new Account(
                         name,
@@ -70,6 +73,8 @@ public class AccountService {
     public Account deposit(
             Long id,
             BigDecimal amount) {
+
+        MoneyAmounts.requirePositive(amount);
 
         Account account =
                 accountRepository.findById(id)
@@ -125,6 +130,8 @@ public class AccountService {
     public Account withdraw(
             Long id,
             BigDecimal amount) {
+
+        MoneyAmounts.requirePositive(amount);
 
         Account account =
                 accountRepository.findById(id)
@@ -191,6 +198,8 @@ public class AccountService {
             Long senderAccountId,
             Long recipientAccountId,
             BigDecimal amount) {
+
+        MoneyAmounts.requirePositive(amount);
 
         if (senderAccountId.equals(recipientAccountId)) {
 

@@ -59,6 +59,13 @@ public class GlobalExceptionHandler {
                 .body(response);
     }
 
+    @ExceptionHandler(InvalidMoneyAmountException.class)
+    public ResponseEntity<ValidationErrorResponse> handleInvalidMoneyAmount(
+            InvalidMoneyAmountException exception) {
+        return ResponseEntity.badRequest().body(new ValidationErrorResponse(
+                HttpStatus.BAD_REQUEST.value(), exception.getMessage(), Map.of()));
+    }
+
     // Handles insufficient balance
     @ExceptionHandler(InsufficientBalanceException.class)
     public ResponseEntity<ValidationErrorResponse> handleInsufficientBalance(

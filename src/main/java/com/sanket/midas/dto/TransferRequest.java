@@ -1,6 +1,7 @@
 package com.sanket.midas.dto;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ public class TransferRequest {
             value = "0.01",
             message = "Transfer amount must be greater than 0"
     )
+    @Digits(integer = 16, fraction = 2, message = "Use up to 16 integer digits and 2 decimal places")
     private BigDecimal amount;
 
     public TransferRequest() {
