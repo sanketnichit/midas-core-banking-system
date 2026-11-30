@@ -9,7 +9,7 @@ RUN ./mvnw -B package -DskipTests
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 RUN groupadd --system midas && useradd --system --gid midas --no-create-home midas
-COPY --from=build --chown=midas:midas /build/target/midas-core-1.1.0-rc.1.jar /app/midas.jar
+COPY --from=build --chown=midas:midas /build/target/midas-core-1.1.0.jar /app/midas.jar
 USER midas
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/midas.jar"]

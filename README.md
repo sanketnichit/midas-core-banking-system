@@ -529,3 +529,5 @@ The local Open Banking research module provides customer-issued, short-lived acc
 ## 1.1 release candidate and research evidence
 
 See the [consolidated technical report](docs/research/technical-report.md) and [release checklist](docs/release-1.1-checklist.md). The candidate adds a bundled local credit-transfer XSD and counterbalanced relay experiments (24 transfers per run). Candidate CI retains the executable; research CI retains raw observations and hash manifests. Stable v1.0.0 is unchanged until the next release is verified.
+
+The 1.1.0 versioned build is prepared. Stable release publication is gated on same-commit application CI and both counterbalanced research blocks. The release bundles the verified executable, raw comparative JSON, a summary and SHA-256 checksums; check the Releases page for actual publication status.

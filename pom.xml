@@ -14,7 +14,7 @@
 
     <groupId>com.sanket</groupId>
     <artifactId>midas-core</artifactId>
-    <version>1.1.0-rc.1</version>
+    <version>1.1.0</version>
 
     <name>midas-core</name>
     <description>Event-driven banking backend system built with Spring Boot, PostgreSQL, Kafka, and an Outbox pattern</description>

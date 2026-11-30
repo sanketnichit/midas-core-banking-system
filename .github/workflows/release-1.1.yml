@@ -1,0 +1,117 @@
+name: Verified 1.1 release
+
+on:
+  workflow_run:
+    workflows: [CI, Relay research comparison]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: midas-1-1-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Require both successful workflows on the current main commit
+        id: gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          if gh release view v1.1.0 >/dev/null 2>&1; then
+            echo "Release already exists; no mutation."
+            exit 0
+          fi
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" = "$TARGET_SHA" || exit 0
+          for workflow in ci.yml relay-research.yml; do
+            run="$(gh api "repos/$GH_REPO/actions/workflows/$workflow/runs?head_sha=$TARGET_SHA&branch=main&event=push&per_page=10" --jq '.workflow_runs[0] // empty')"
+            if [ -z "$run" ] || [ "$(jq -r .conclusion <<< "$run")" != success ]; then
+              echo "$workflow has not succeeded for the target commit."
+              exit 0
+            fi
+            id="$(jq -r .id <<< "$run")"
+            if [ "$workflow" = ci.yml ]; then
+              echo "ci_id=$id" >> "$GITHUB_OUTPUT"
+            else
+              echo "research_id=$id" >> "$GITHUB_OUTPUT"
+            fi
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Retrieve exact verified artifacts
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          CI_ID: ${{ steps.gate.outputs.ci_id }}
+          RESEARCH_ID: ${{ steps.gate.outputs.research_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$CI_ID" -n midas-release-binary -D binary
+          gh run download "$RESEARCH_ID" -n relay-comparison-polling-first -D evidence/polling-first
+          gh run download "$RESEARCH_ID" -n relay-comparison-cdc-first -D evidence/cdc-first
+      - name: Validate provenance and assemble release evidence
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          CI_ID: ${{ steps.gate.outputs.ci_id }}
+          RESEARCH_ID: ${{ steps.gate.outputs.research_id }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, zipfile
+          root = pathlib.Path("release")
+          root.mkdir()
+          sha = os.environ["TARGET_SHA"]
+          jar = pathlib.Path("binary/midas-core-1.1.0.jar")
+          assert jar.is_file() and jar.stat().st_size > 0
+          shutil.copyfile(jar, root / jar.name)
+          rows = []
+          with zipfile.ZipFile(root / "relay-research-evidence.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+              for order in ("polling-first", "cdc-first"):
+                  folder = pathlib.Path("evidence") / order
+                  manifest = json.loads((folder / "evidence-manifest.json").read_text())
+                  assert manifest["commit"] == sha and manifest["relay_order"] == order
+                  assert manifest["validated_measured_samples"] == 288
+                  names = ("polling.json", "cdc.json", "summary.json")
+                  assert set(manifest["sha256"]) == set(names)
+                  for name in names:
+                      assert hashlib.sha256((folder / name).read_bytes()).hexdigest() == manifest["sha256"][name]
+                      archive.write(folder / name, f"{order}/{name}")
+                  archive.write(folder / "evidence-manifest.json", f"{order}/evidence-manifest.json")
+                  summary = json.loads((folder / "summary.json").read_text())
+                  assert summary["commit"] == sha and summary["order"] == order
+                  for row in summary["summary"]:
+                      if row["metric"] == "p50":
+                          rows.append((order, row["relay"], row["workers"], row["median_of_run_percentiles_ms"]))
+          notes = [
+              "# Midas Core 1.1.0", "",
+              "Verified local banking engineering and research demonstration.", "",
+              "Includes ordered account locking, compensating reversals, seeded balance-model tests, recovery drills, event correlation, experimental CDC, EUR payment simulation and scoped consent/privacy controls.", "",
+              f"Source commit: `{sha}`",
+              f"Application verification: https://github.com/{os.environ['GH_REPO']}/actions/runs/{os.environ['CI_ID']}",
+              f"Research verification: https://github.com/{os.environ['GH_REPO']}/actions/runs/{os.environ['RESEARCH_ID']}", "",
+              "## Measured relay evidence", "",
+              "Both order blocks validated 576 measured samples in total. Median of run P50 insertion-to-receipt latency:", "",
+              "| Order | Relay | Workers | P50 (ms) |", "|---|---|---:|---:|"
+          ]
+          notes.extend(f"| {o} | {r} | {w} | {v:.3f} |" for o,r,w,v in rows)
+          notes.extend(["", "Synthetic local workloads; these are not production capacity or regulatory claims. Separate hosted runners and polling configuration limit interpretation.",
+                        "", "Private XML profile, opaque consent credentials and selective privacy erasure are not certified ISO 20022, FAPI or GDPR implementations."])
+          pathlib.Path("release-notes.md").write_text("\n".join(notes)+"\n")
+          assets = sorted(root.iterdir())
+          (root / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in assets))
+          PY
+      - name: Publish only the current verified commit
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)" = "$TARGET_SHA" || exit 0
+          if gh release view v1.1.0 >/dev/null 2>&1; then exit 0; fi
+          gh release create v1.1.0 --target "$TARGET_SHA" --title "Midas Core v1.1.0" --notes-file release-notes.md release/*

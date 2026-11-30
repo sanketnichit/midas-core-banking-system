@@ -11,3 +11,7 @@ Before tagging a stable release:
 - Publish a stable release only after these checks and any necessary fixes. Do not claim regulatory certification or official ISO 20022/FAPI support.
 
 Release candidate JAR is retained by successful application CI. The research workflow retains raw results separately for each order. No automatic stable release publication is configured for this candidate.
+
+## Stable release gate
+
+The 1.1.0 versioned build is now prepared. The release workflow is triggered by either application or research workflow completion. It requires successful push runs for the same main-branch commit, both research artifact manifests and the exact tested executable. It validates the recorded artifact hashes and measured sample counts, publishes the executable and raw research JSON bundle with checksums, and records the source workflow URLs. The stable tag is not created if either verification fails or the commit is no longer main. v1.0.0 remains available until publication.

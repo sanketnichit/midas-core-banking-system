@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0-rc.1 (candidate)
+## 1.1.0 (publication gated on verification)
 
 - Bundled local XML schema with additional validation and regression checks.
 - Serialize optional profile changes, consent issuance and erasure per customer.
