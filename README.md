@@ -251,6 +251,21 @@ The API starts on:
 http://localhost:8080
 ```
 
+## Database schema and upgrades
+
+Flyway owns schema evolution; Hibernate validates mappings instead of altering tables. Fresh databases migrate automatically. Migration V1 creates the five core tables and adopts supported older Hibernate-created schemas by adding the missing idempotency and delivery fields. V2 adds integrity constraints, indexes and a ledger mutation guard.
+
+For a database created by an earlier version of Midas, stop all old application instances, back up PostgreSQL, and review the schema before enabling legacy adoption once:
+
+```powershell
+$env:MIDAS_ADOPT_LEGACY_SCHEMA = "true"
+.\mvnw.cmd spring-boot:run
+```
+
+After successful migration, remove the flag (`Remove-Item Env:MIDAS_ADOPT_LEGACY_SCHEMA`) and restart normally. Never enable this against an unrelated database. The baseline version is zero so both migrations are applied to an existing schema. The migration does not delete data or silently correct invalid records: constraint violations abort the migration and require investigation. Restore a verified backup if rollback is needed. Existing balances retain the lazy legacy ledger-baseline behavior.
+
+The journal rejects UPDATE, DELETE and TRUNCATE at the database level; privileged administrators can still alter or remove the guard. This is not a cryptographic audit trail. The local database role remains privileged, and historical data created before the journal is not reconstructed.
+
 ## Swagger / OpenAPI
 
 Interactive API documentation is available at:
@@ -330,7 +345,7 @@ Each new monetary operation writes a balanced debit/credit journal record in the
 
 Existing accounts are initialized on their first subsequent balance-changing operation using their then-current balance as a clearly labelled `LEGACY_BASELINE` against `OPENING_EQUITY`. Historical transactions are not backfilled. A zero opening balance is recorded as a baseline marker; zero rewards do not create journal entries.
 
-`GET /api/ledger/accounts/{id}/reconciliation` (operator authentication required) compares the stored balance to journal credits minus debits using a consistent database snapshot. It returns MATCH, MISMATCH or UNINITIALIZED (a legacy account without a baseline). This is a simplified INR customer-liability journal, not a complete bank general ledger or regulatory accounting system. Application code appends records; database-level tamper protection and versioned schema migrations remain future work.
+`GET /api/ledger/accounts/{id}/reconciliation` (operator authentication required) compares the stored balance to journal credits minus debits using a consistent database snapshot. It returns MATCH, MISMATCH or UNINITIALIZED (a legacy account without a baseline). This is a simplified INR customer-liability journal, not a complete bank general ledger or regulatory accounting system. Application code appends records; database-level UPDATE/DELETE/TRUNCATE protection is installed through Flyway, but privileged administrators can bypass it.
 
 ## Safe transfer retries
 
