@@ -40,6 +40,10 @@ public class OutboxEvent {
 
     private LocalDateTime publishedAt;
 
+    private Integer publishAttempts;
+    private LocalDateTime nextAttemptAt;
+    private String lastError;
+
     public OutboxEvent() {
     }
 
@@ -85,7 +89,23 @@ public class OutboxEvent {
         return publishedAt;
     }
 
+    public int getPublishAttempts() {
+        return publishAttempts == null ? 0 : publishAttempts;
+    }
+
+    public LocalDateTime getNextAttemptAt() { return nextAttemptAt; }
+    public String getLastError() { return lastError; }
+
     public void markPublished() {
         this.publishedAt = LocalDateTime.now();
+        this.nextAttemptAt = null;
+        this.lastError = null;
+    }
+
+    public void markFailed(LocalDateTime now, String errorType) {
+        publishAttempts = Math.min(getPublishAttempts() + 1, 1_000_000);
+        long delaySeconds = Math.min(300L, 2L << Math.min(publishAttempts - 1, 8));
+        nextAttemptAt = now.plusSeconds(delaySeconds);
+        lastError = errorType.substring(0, Math.min(errorType.length(), 200));
     }
 }

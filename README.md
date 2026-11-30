@@ -302,6 +302,20 @@ Transfer                    +₹500
 Recipient after transfer    ₹5500
 ```
 
+## Kafka delivery and recovery
+
+The outbox publisher processes up to 20 ready records per scheduled run. Each record is locked in its own PostgreSQL transaction using `FOR UPDATE SKIP LOCKED`, allowing separate workers to skip records held by another publisher. It marks a record published only after Kafka acknowledges the send. Failed sends retain the event, record a failure count and exception class, and retry with exponential backoff capped at five minutes. A crash after broker acknowledgement but before database commit can still produce duplicates; delivery is at least once, not exactly once.
+
+The consumer validates event structure and checks it against the persisted transaction before processing rewards. Invalid events go directly to `banking-events.DLT`; other failures receive three retries with one-second backoff before dead-letter publishing. Failed dead-letter sends propagate rather than silently acknowledging the original event. Inspect and correct dead-letter records before manually republishing; automated replay is not implemented. Local Kafka topics use one partition and one replica, so this is not a high-availability configuration.
+
+To inspect dead-letter messages in local development:
+
+```powershell
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:19092 --topic banking-events.DLT --from-beginning --property print.key=true --property print.headers=true
+```
+
+The DLT contains original event payloads and failure metadata. Use synthetic data only. Outbox retries may deliver later records before earlier failed records; strict aggregate ordering is not guaranteed.
+
 ## Double-entry journal and reconciliation
 
 Each new monetary operation writes a balanced debit/credit journal record in the same database transaction as the account update. The journal stores a single amount shared by both sides, so each record balances by construction.

@@ -6,6 +6,8 @@ import com.sanket.midas.kafka.BankingEvent;
 import com.sanket.midas.repository.AccountRepository;
 import com.sanket.midas.repository.RewardRepository;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -14,6 +16,8 @@ import java.time.LocalDateTime;
 
 @Service
 public class IncentiveService {
+
+    private static final Logger log = LoggerFactory.getLogger(IncentiveService.class);
 
     private static final BigDecimal REWARD_RATE =
             new BigDecimal("0.01");
@@ -49,10 +53,7 @@ public class IncentiveService {
                 .findByTransactionId(event.transactionId())
                 .isPresent()) {
 
-            System.out.println(
-                    "Reward already exists for transaction: "
-                            + event.transactionId()
-            );
+            log.debug("Reward already exists for transaction {}", event.transactionId());
 
             return;
         }
@@ -96,11 +97,6 @@ public class IncentiveService {
         rewardRepository.save(reward);
         ledger.reward(reward);
 
-        System.out.println(
-                "Reward created and credited: ₹"
-                        + rewardAmount
-                        + " for transaction "
-                        + event.transactionId()
-        );
+        log.info("Reward credited for transaction {}", event.transactionId());
     }
 }
