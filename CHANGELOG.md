@@ -2,6 +2,9 @@
 
 ## 1.1.0 (development)
 
+- Full principal reversals with immutable original journal postings and a unique original transaction link.
+- Seeded independent balance-model tests and a real Kafka stop/restart recovery experiment.
+
 - Split account lifecycle, cash operations, transfer orchestration, idempotency and transaction recording into separate services behind the existing API.
 - Acquire pessimistic account locks in deterministic order and recheck reward deduplication under the account lock.
 - Add system-wide reconciliation and contention/invariant tests.

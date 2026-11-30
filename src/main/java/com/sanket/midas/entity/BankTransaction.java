@@ -31,6 +31,9 @@ public class BankTransaction {
 
     private Long recipientAccountId;
 
+    @Column(name = "reversal_of_id", unique = true)
+    private Long reversalOfId;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -90,6 +93,14 @@ public class BankTransaction {
 
     public String getDescription() {
         return description;
+    }
+
+    public Long getReversalOfId() {
+        return reversalOfId;
+    }
+
+    public void linkReversal(Long originalId) {
+        this.reversalOfId = originalId;
     }
 
     public void assignIdempotencyKey(String key) {

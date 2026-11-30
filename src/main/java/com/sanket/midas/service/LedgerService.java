@@ -64,6 +64,12 @@ public class LedgerService {
         }
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reverse(BankTransaction reversal, LedgerEntry original) {
+        post("transaction:" + reversal.getId(), "REVERSAL",
+                original.getCreditAccount(), original.getDebitAccount(), original.getAmount());
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Reconciliation reconcile(Long id) {
         Account account = accounts.findById(id).orElseThrow(

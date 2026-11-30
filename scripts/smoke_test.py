@@ -85,6 +85,12 @@ def main():
         page = call("/api/customer/transactions/page?page=0&size=1", token=customer)
         assert len(page["items"]) == 1 and page["items"][0]["id"] == first["id"]
         assert call(f"/api/ledger/accounts/{recipient}/reconciliation")["status"] == "MATCH"
+        call(f"/api/operator/transactions/{first['id']}/reversal", expected=403, token=customer, method="POST")
+        reversal = call(f"/api/operator/transactions/{first['id']}/reversal", method="POST")
+        assert reversal["reversalOfId"] == first["id"]
+        assert call(f"/api/operator/transactions/{first['id']}/reversal", method="POST")["id"] == reversal["id"]
+        assert call(f"/api/accounts/{recipient}")["balance"] == 100
+        assert call(f"/api/ledger/accounts/{recipient}/reconciliation")["status"] == "MATCH"
         call("/api/operator/operations/outbox")
         call("/actuator/metrics")
         result = subprocess.run([sys.executable, "scripts/benchmark_reads.py",

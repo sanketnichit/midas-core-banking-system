@@ -32,6 +32,7 @@ public class TransactionRecorder {
             case DEPOSIT -> "Cash deposit";
             case WITHDRAWAL -> "Cash withdrawal";
             case TRANSFER -> "Transfer between accounts";
+            case REVERSAL -> throw new IllegalArgumentException("Use ReversalService");
         };
         LocalDateTime now = LocalDateTime.now();
         BankTransaction transaction = new BankTransaction(type, amount, TransactionStatus.COMPLETED,
@@ -42,6 +43,7 @@ public class TransactionRecorder {
             case DEPOSIT -> ledger.deposit(transaction);
             case WITHDRAWAL -> ledger.withdraw(transaction);
             case TRANSFER -> ledger.transfer(transaction);
+            case REVERSAL -> throw new IllegalArgumentException("Use ReversalService");
         }
         outbox.saveEvent(new BankingEvent(transaction.getId(), type.name(), account, recipient,
                 amount, TransactionStatus.COMPLETED.name(), now, description));

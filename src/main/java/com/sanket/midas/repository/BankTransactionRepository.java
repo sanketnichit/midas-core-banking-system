@@ -13,6 +13,8 @@ import java.util.List;
 public interface BankTransactionRepository
         extends JpaRepository<BankTransaction, Long> {
 
+    Optional<BankTransaction> findByReversalOfId(Long originalId);
+
     Optional<BankTransaction> findByIdempotencyKey(String idempotencyKey);
 
     // PostgreSQL transaction-scoped lock; hash collisions only serialize unrelated requests.

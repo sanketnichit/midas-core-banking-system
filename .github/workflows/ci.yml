@@ -71,6 +71,7 @@ jobs:
           python3 scripts/browser_check.py
           python3 scripts/benchmark_writes.py --requests 40 --workers 4 > target/write-benchmark.json
           cat target/write-benchmark.json
+          python3 scripts/kafka_recovery_experiment.py --confirm-disposable-stack
 
       - name: Verify full Docker deployment
         run: |
@@ -88,6 +89,7 @@ jobs:
             target/smoke-server.log
             target/benchmark.json
             target/write-benchmark.json
+            target/kafka-recovery.json
             target/screenshots/
           if-no-files-found: ignore
 

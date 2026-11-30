@@ -38,3 +38,5 @@ Docker Compose supplies PostgreSQL and Kafka, with optional app packaging. Flywa
 This project does not model multi-currency settlement, regulated banking, customer KYC, external payment rails or production HA. See [security model](../SECURITY.md).
 
 System reconciliation counts per-account mismatches, uninitialized accounts and orphan customer ledger codes from a consistent snapshot. A net-zero journal does not establish completeness on its own.
+
+A reversal links to exactly one original transaction and reverses its journal posting under the same ordered account locks. The original record remains unchanged; the database enforces uniqueness of the reversal link. Reward clawback and partial reversal are outside this demonstration.
