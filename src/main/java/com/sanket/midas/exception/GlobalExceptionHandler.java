@@ -14,6 +14,22 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // Render deliberate API statuses here rather than dispatching to a protected /error route.
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ValidationErrorResponse> handleExplicitStatus(
+            org.springframework.web.server.ResponseStatusException exception) {
+        int status = exception.getStatusCode().value();
+        String message = switch (status) {
+            case 400 -> "Invalid request";
+            case 403 -> "Operation not permitted";
+            case 404 -> "Resource not found";
+            case 409 -> "Request conflicts with current state";
+            default -> "Request failed";
+        };
+        return ResponseEntity.status(exception.getStatusCode()).body(
+                new ValidationErrorResponse(status, message, Map.of()));
+    }
+
     // Handles validation errors from @Valid
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ValidationErrorResponse> handleValidationException(

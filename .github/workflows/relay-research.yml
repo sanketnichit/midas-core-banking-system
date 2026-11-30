@@ -13,6 +13,7 @@ on:
       - '.github/workflows/relay-research.yml'
       - 'scripts/verify_relay_evidence.py'
       - 'pom.xml'
+      - 'src/main/**'
 
 jobs:
   compare:
