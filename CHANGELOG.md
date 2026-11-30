@@ -2,6 +2,9 @@
 
 ## 1.1.0 (development)
 
+- Separate EUR payment simulation with local payee verification, IBAN validation, replay-safe settlement and restricted XML handling.
+- Retry transient connector status initialization responses in the CDC experiment.
+
 - Optional Debezium relay profile, database-clock receipt latency, and matched preliminary research workflow.
 
 - HTTP-to-outbox-to-Kafka correlation and durable consumer receipts with operator delivery inspection.

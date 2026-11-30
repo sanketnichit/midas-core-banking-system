@@ -47,7 +47,17 @@ def main():
     # Never print the response to connector creation: it may contain credentials.
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
-        state = request("/connectors/midas-outbox/status")
+        try:
+            state = request("/connectors/midas-outbox/status")
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (404, 409, 503):
+                raise
+            exc.close()
+            time.sleep(2)
+            continue
+        except OSError:
+            time.sleep(2)
+            continue
         tasks = state.get("tasks", [])
         if any(t["state"] == "FAILED" for t in tasks):
             raise RuntimeError("Connector task failed; inspect local Connect logs")

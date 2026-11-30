@@ -517,3 +517,7 @@ Each HTTP request receives a server-generated X-Correlation-Id. Newly created ou
 Default Midas uses polling. An isolated research stack can instead set MIDAS_OUTBOX_RELAY=cdc to disable the scheduled publisher and use Debezium PostgreSQL change capture. The dedicated [relay research workflow](.github/workflows/relay-research.yml) runs both modes sequentially on fresh disposable databases and preserves raw JSON, application logs and a summary. Never switch a populated deployment to CDC with this script: it deliberately requires an empty outbox, and the connector starts without a data snapshot.
 
 The common metric is the interval between database-assigned outbox insertion and durable consumer receipt timestamps. CDC does not populate the polling publisher's published_at field. Results include three repeats at each of two concurrency levels, with 12 transfers per repeat and approximate database counters. No comparative performance result is asserted before the workflow completes. See the [protocol](docs/research/outbox-comparison-protocol.md) for scope and limitations.
+
+## European payment research sandbox
+
+The operator-only EUR module adds separate EUR accounts, IT/DE IBAN checks, local name verification, UUID-keyed internal settlement, append-only accounting and a restricted XML message profile. It is not connected to real banks or certified against ISO 20022 or SEPA. See [EUR payment lab](docs/research/euro-payment-lab.md).
