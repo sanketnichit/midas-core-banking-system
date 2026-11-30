@@ -9,7 +9,7 @@ function disconnect() {
     $("token").value = ""; put("issued", ""); $("credential-id").value = "";
     for (const id of ["account-name","account-id","balance","reconciliation","ledger-detail","pending","failed","health","page","rewards"]) put(id, "");
     $("transactions").replaceChildren();
-    for (const id of ["workspace","account-panel","operator-tools","transfer-panel","reward-panel","credential-panel"]) show(id, false);
+    for (const id of ["workspace","account-panel","operator-tools","transfer-panel","reward-panel","credential-panel","cash-panel"]) show(id, false);
     show("login", true); put("session", "Disconnected");
 }
 async function api(path, method = "GET", body, key) {
@@ -53,8 +53,9 @@ async function operations() {
 }
 async function loadAccount(id) {
     const a = await api(role === "customer" ? "/api/customer/account" : "/api/accounts/" + id);
+    if (selected !== a.id) { put("issued", ""); $("credential-id").value = ""; }
     selected = a.id; page = 0; put("account-name", a.name); put("account-id", a.id); put("balance", String(a.balance));
-    show("account-panel", true); show("credential-panel", role === "operator");
+    show("account-panel", true); show("credential-panel", role === "operator"); show("cash-panel", role === "operator");
     show("transfer-panel", role === "customer"); show("reward-panel", role === "customer");
     put("reconciliation", "—"); put("ledger-detail", "");
     if (role === "operator") {
@@ -89,7 +90,7 @@ bind("connect", async () => {
         if (role === "operator") await operations(); else await loadAccount(null);
         show("login", false); show("workspace", true); show("operator-tools", role === "operator");
         put("session", role); notify("Connected");
-        $("key").value = crypto.randomUUID();
+        $("key").value = crypto.randomUUID(); $("cash-key").value = crypto.randomUUID();
     } catch (err) { disconnect(); throw err; }
 }, "submit");
 bind("logout", () => { disconnect(); notify("Disconnected"); });
@@ -120,3 +121,12 @@ bind("transfer", async () => {
 }, "submit");
 bind("prev", () => history(page - 1));
 bind("next", () => history(page + 1));
+
+bind("new-cash-key", () => { $("cash-key").value = crypto.randomUUID(); });
+bind("cash", async () => {
+    const account = selected;
+    await api("/api/accounts/" + account + "/" + $("cash-operation").value, "POST",
+        {amount: money($("cash-amount").value)}, $("cash-key").value);
+    await loadAccount(account);
+    notify("Cash operation confirmed. Keep the key for retries.");
+}, "submit");

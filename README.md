@@ -251,6 +251,16 @@ The API starts on:
 http://localhost:8080
 ```
 
+## Full Docker deployment
+
+Alternatively, start the app and both infrastructure services without installing Java locally. Set DB_PASSWORD and MIDAS_API_TOKEN as above, then run:
+
+```powershell
+docker compose -f docker-compose.yml -f compose.app.yml up --build -d
+```
+
+Open http://127.0.0.1:8080/dashboard.html. Stop with `docker compose -f docker-compose.yml -f compose.app.yml down` (do not add `-v` unless you deliberately want to delete local data). The app runs as a non-root user, waits for database and broker health checks, and publishes its HTTP port only on loopback. Keep credentials out of Git.
+
 ## Database schema and upgrades
 
 Flyway owns schema evolution; Hibernate validates mappings instead of altering tables. Fresh databases migrate automatically. Migration V1 creates the five core tables and adopts supported older Hibernate-created schemas by adding the missing idempotency and delivery fields. V2 adds integrity constraints, indexes and a ledger mutation guard. V3 adds hashed, account-scoped customer credentials.
@@ -364,16 +374,16 @@ Existing accounts are initialized on their first subsequent balance-changing ope
 
 `GET /api/ledger/accounts/{id}/reconciliation` (operator authentication required) compares the stored balance to journal credits minus debits using a consistent database snapshot. It returns MATCH, MISMATCH or UNINITIALIZED (a legacy account without a baseline). This is a simplified INR customer-liability journal, not a complete bank general ledger or regulatory accounting system. Application code appends records; database-level UPDATE/DELETE/TRUNCATE protection is installed through Flyway, but privileged administrators can bypass it.
 
-## Safe transfer retries
+## Safe money-operation retries
 
-Send an `Idempotency-Key` header with a unique value for each intended transfer. Reuse that exact key and the same sender, recipient and amount when retrying after a timeout.
+Send an `Idempotency-Key` header with a unique value for every intended deposit, withdrawal or transfer. Reuse the exact key, operation, account IDs and amount after a timeout. Keys are shared across operator money operations; customer transfer keys are scoped to the authenticated sender.
 
-- A successful retry returns the original transfer record without moving money or publishing a second event.
-- Reusing a key for different transfer details returns HTTP 409.
+- A successful retry returns the original transfer record (or the current account representation for cash operations) without moving money or publishing a second event.
+- Reusing a key for different operation details returns HTTP 409.
 - Invalid keys return HTTP 400. Keys accept 1–128 URL-safe characters.
 - PostgreSQL transaction-scoped advisory locks serialize requests with the same key, and a unique database constraint protects the stored key.
 - Failed transactions roll back and do not consume the key.
-- The key is currently optional for backward compatibility. Requests without it are not deduplicated. Deposits and withdrawals are not yet covered.
+- The key is optional on legacy operator routes for backward compatibility; unkeyed requests are not deduplicated. It is required for customer transfers. Deposit and withdrawal replays return the current account representation rather than a historical balance snapshot.
 
 Example PowerShell request (reuse the generated key for retries):
 
@@ -388,7 +398,7 @@ Invoke-RestMethod http://localhost:8080/api/accounts/transfer -Method Post -Head
 
 Opening balances must be non-negative. Deposits, withdrawals and transfers must be strictly positive. All input amounts accept up to 16 integer digits and two decimal places; excess precision is rejected rather than rounded. The service validates these rules independently of HTTP request validation.
 
-This is a local learning backend; it supports account-scoped customer credentials but does not yet enforce idempotency for operator deposits and withdrawals. Do not expose it publicly or use real financial data.
+This is a local learning backend; it supports account-scoped customer credentials and keyed money operations; unkeyed operator calls remain available for compatibility. Do not expose it publicly or use real financial data.
 
 ## Testing
 
@@ -458,7 +468,7 @@ With the application running and an existing synthetic account, use Python 3.10+
 python scripts/benchmark_reads.py --account-id 1 --requests 200 --workers 8
 ```
 
-Set MIDAS_API_TOKEN in the shell first. The benchmark uses only loopback HTTP and authenticated GET requests, reports observed success/failure counts, wall-clock throughput and p50/p95/p99 successful-request latency in JSON, and never moves money. It is a local smoke benchmark, not a production load test; numbers depend on your machine and dataset. No benchmark result is claimed until the script is actually run.
+Set MIDAS_API_TOKEN in the shell first. The benchmark uses only loopback HTTP and authenticated GET requests, reports observed success/failure counts, wall-clock throughput and p50/p95/p99 successful-request latency in JSON, and never moves money. It is a local smoke benchmark, not a production load test; numbers depend on your machine and dataset. A measured baseline is recorded in [docs/verification.md](docs/verification.md).
 
 ## Local banking dashboard
 
@@ -472,3 +482,12 @@ Bounded transaction-history endpoints (zero-based page, size 1–100):
 Responses contain items, page, size and hasNext. Results are sorted by timestamp and ID descending. Offset pagination can shift when new transactions arrive; older unbounded endpoints remain available for compatibility.
 
 A live CI smoke check starts the packaged application, creates synthetic accounts, tests credential isolation, performs a keyed transfer twice and executes the read benchmark. Benchmark output is attached to the workflow when available; it describes the CI environment, not production capacity.
+
+## Engineering documentation
+
+- [Architecture and transaction boundaries](docs/architecture.md)
+- [Verified performance baseline and test evidence](docs/verification.md)
+- [Security model and known limitations](SECURITY.md)
+- [Release notes](CHANGELOG.md)
+
+The CI verification artifact includes browser screenshots captured against synthetic data when the browser checks complete successfully. See the Actions run associated with the release for the measured evidence.

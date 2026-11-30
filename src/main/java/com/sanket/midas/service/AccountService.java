@@ -77,10 +77,18 @@ public class AccountService {
     }
 
     @Transactional
-    public Account deposit(
-            Long id,
-            BigDecimal amount) {
+    public Account deposit(Long id, BigDecimal amount) {
+        return depositInternal(id, amount, null);
+    }
 
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Account deposit(Long id, BigDecimal amount, String key) {
+        MoneyAmounts.requirePositive(amount);
+        var previous = existingOperation(key, TransactionType.DEPOSIT, id, null, amount);
+        return previous.isPresent() ? getAccount(id) : depositInternal(id, amount, key);
+    }
+
+    private Account depositInternal(Long id, BigDecimal amount, String key) {
         MoneyAmounts.requirePositive(amount);
 
         Account account =
@@ -115,6 +123,7 @@ public class AccountService {
                         "Cash deposit"
                 );
 
+        transaction.assignIdempotencyKey(key);
         bankTransactionRepository.save(transaction);
         ledger.deposit(transaction);
 
@@ -136,10 +145,18 @@ public class AccountService {
     }
 
     @Transactional
-    public Account withdraw(
-            Long id,
-            BigDecimal amount) {
+    public Account withdraw(Long id, BigDecimal amount) {
+        return withdrawInternal(id, amount, null);
+    }
 
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Account withdraw(Long id, BigDecimal amount, String key) {
+        MoneyAmounts.requirePositive(amount);
+        var previous = existingOperation(key, TransactionType.WITHDRAWAL, id, null, amount);
+        return previous.isPresent() ? getAccount(id) : withdrawInternal(id, amount, key);
+    }
+
+    private Account withdrawInternal(Long id, BigDecimal amount, String key) {
         MoneyAmounts.requirePositive(amount);
 
         Account account =
@@ -184,6 +201,7 @@ public class AccountService {
                         "Cash withdrawal"
                 );
 
+        transaction.assignIdempotencyKey(key);
         bankTransactionRepository.save(transaction);
         ledger.withdraw(transaction);
 
@@ -217,23 +235,29 @@ public class AccountService {
     public BankTransaction transfer(Long senderAccountId, Long recipientAccountId,
                                     BigDecimal amount, String idempotencyKey) {
         MoneyAmounts.requirePositive(amount);
-        if (idempotencyKey == null || !idempotencyKey.matches("[A-Za-z0-9._~-]{1,128}")) {
+        var previous = existingOperation(idempotencyKey, TransactionType.TRANSFER,
+                senderAccountId, recipientAccountId, amount);
+        if (previous.isPresent()) return previous.get();
+        return transferInternal(senderAccountId, recipientAccountId, amount, idempotencyKey);
+    }
+
+    private java.util.Optional<BankTransaction> existingOperation(String key, TransactionType type,
+            Long accountId, Long recipientId, BigDecimal amount) {
+        if (key == null || !key.matches("[A-Za-z0-9._~-]{1,128}")) {
             throw new InvalidIdempotencyKeyException("Idempotency-Key must contain 1–128 URL-safe characters");
         }
-
-        // Serialize the same key across application instances until the transaction commits.
-        bankTransactionRepository.lockTransferKey(idempotencyKey);
-        var existing = bankTransactionRepository.findByIdempotencyKey(idempotencyKey);
+        bankTransactionRepository.lockTransferKey(key);
+        var existing = bankTransactionRepository.findByIdempotencyKey(key);
         if (existing.isPresent()) {
             BankTransaction previous = existing.get();
-            if (!previous.getAccountId().equals(senderAccountId)
-                    || !previous.getRecipientAccountId().equals(recipientAccountId)
+            if (previous.getType() != type
+                    || !java.util.Objects.equals(previous.getAccountId(), accountId)
+                    || !java.util.Objects.equals(previous.getRecipientAccountId(), recipientId)
                     || previous.getAmount().compareTo(amount) != 0) {
-                throw new AccountConflictException("Idempotency-Key already used with different transfer details");
+                throw new AccountConflictException("Idempotency-Key already used with different operation details");
             }
-            return previous;
         }
-        return transferInternal(senderAccountId, recipientAccountId, amount, idempotencyKey);
+        return existing;
     }
 
     private BankTransaction transferInternal(Long senderAccountId, Long recipientAccountId,

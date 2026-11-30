@@ -60,6 +60,16 @@ def main():
     assert "crypto.randomUUID" in call("/dashboard.js", token=None)
     call("/api/accounts", expected=401, token=None)
     sender, recipient = open_account(), open_account()
+    cash_account = open_account()
+    cash_key = str(uuid.uuid4())
+    for _ in range(2):
+        call(f"/api/accounts/{cash_account}/deposit", method="POST", body={"amount": 20}, key=cash_key)
+    call(f"/api/accounts/{cash_account}/withdraw", expected=409, method="POST", body={"amount": 20}, key=cash_key)
+    withdrawal_key = str(uuid.uuid4())
+    for _ in range(2):
+        call(f"/api/accounts/{cash_account}/withdraw", method="POST", body={"amount": 5}, key=withdrawal_key)
+    assert call(f"/api/accounts/{cash_account}")["balance"] == 115
+    assert call(f"/api/ledger/accounts/{cash_account}/reconciliation")["status"] == "MATCH"
     credential = call(f"/api/operator/credentials/accounts/{sender}", expected=201, method="POST")
     customer = credential["token"]
     try:

@@ -31,7 +31,7 @@ public class ApiSecurityConfig {
     SecurityFilterChain apiSecurity(
             HttpSecurity http,
             @Value("${midas.security.operator-token}") String token, CustomerCredentials credentials) throws Exception {
-        if (!token.matches("[A-Za-z0-9._~-]{32,128}")) {
+        if (!token.matches("[A-Za-z0-9._~-]{32,128}") || token.startsWith("mc_")) {
             throw new IllegalStateException(
                     "Set MIDAS_API_TOKEN to a random URL-safe token of 32–128 characters");
         }

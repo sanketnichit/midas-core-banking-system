@@ -63,8 +63,10 @@ public class AccountController {
     @PostMapping("/{id}/deposit")
     public Account deposit(
             @PathVariable Long id,
-            @RequestBody @Valid MoneyRequest request) {
+            @RequestBody @Valid MoneyRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
 
+        if (key != null) return accountService.deposit(id, request.getAmount(), key);
         return accountService.deposit(
                 id,
                 request.getAmount()
@@ -75,8 +77,10 @@ public class AccountController {
     @PostMapping("/{id}/withdraw")
     public Account withdraw(
             @PathVariable Long id,
-            @RequestBody @Valid MoneyRequest request) {
+            @RequestBody @Valid MoneyRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
 
+        if (key != null) return accountService.withdraw(id, request.getAmount(), key);
         return accountService.withdraw(
                 id,
                 request.getAmount()

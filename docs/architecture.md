@@ -1,0 +1,38 @@
+# Midas Core architecture
+
+Midas is an independent local portfolio implementation inspired by a virtual banking engineering exercise. It models INR account operations and asynchronous transfer incentives using synthetic data.
+
+```mermaid
+flowchart TD
+    B[Browser console or API client] --> S[Stateless bearer authentication]
+    S --> O[Operator API]
+    S --> C[Account-scoped customer API]
+    O --> A[Account service]
+    C --> A
+    A --> P[(PostgreSQL)]
+    P --> J[Balanced journal and reconciliation]
+    P --> U[Transactional outbox]
+    U --> K[Kafka banking-events]
+    K --> V[Validate stored transaction]
+    V --> R[Reward service]
+    R --> P
+    K --> D[Dead-letter topic after failure]
+```
+
+## Transaction boundaries
+
+Account balance, transaction record, journal entry and outbox record commit together. A keyed request obtains a transaction-scoped PostgreSQL advisory lock and checks the unique stored key before mutating balances. Different operation types, accounts or amounts using the same key conflict. Optimistic account versions prevent silent lost updates. A conflicting concurrent write can fail and must be retried by the client with the same key.
+
+Outbox workers acquire one row at a time using SKIP LOCKED and persist retry state. A send acknowledged before a process crash can be delivered again; the consumer validates against the persisted transaction and the reward transaction ID is unique. This is at-least-once delivery, not distributed exactly-once semantics.
+
+## Ledger
+
+Customer balances represent bank liabilities. Each journal record contains two distinct accounts and a common amount. Reconciliation compares credits minus debits with the stored balance within one database snapshot. Legacy balances are explicitly marked rather than reconstructed from incomplete history.
+
+## Local deployment
+
+Docker Compose supplies PostgreSQL and Kafka, with optional app packaging. Flyway migrations create and validate the schema. The browser serves static assets from the same origin. Host ports bind to loopback; the app container runs as a non-root user.
+
+## Limits
+
+This project does not model multi-currency settlement, regulated banking, customer KYC, external payment rails or production HA. See [security model](../SECURITY.md).

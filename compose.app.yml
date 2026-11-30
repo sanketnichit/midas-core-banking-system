@@ -1,0 +1,30 @@
+services:
+  app:
+    build: .
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      MIDAS_API_TOKEN: ${MIDAS_API_TOKEN:?Set MIDAS_API_TOKEN}
+      MIDAS_DB_URL: jdbc:postgresql://postgres:5432/midasdb
+      MIDAS_KAFKA_SERVERS: kafka:19092
+      MIDAS_BIND_ADDRESS: 0.0.0.0
+      MIDAS_ADOPT_LEGACY_SCHEMA: ${MIDAS_ADOPT_LEGACY_SCHEMA:-false}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+  postgres:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d midasdb"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  kafka:
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:19092", "--list"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
