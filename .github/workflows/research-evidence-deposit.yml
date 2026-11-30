@@ -1,0 +1,54 @@
+name: Midas research-only deposit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/research-evidence-deposit.yml'
+      - 'docs/research/evidence-deposit.md'
+      - 'research/release-1.1-summary.csv'
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify released evidence
+        run: |
+          set -euo pipefail
+          mkdir deposit
+          gh release download v1.1.0 -p relay-research-evidence.zip -D deposit
+          cd deposit
+          echo '3cd6267071ce2e10da8c9ee11e8f5bb64a356d8dc9e9c032d06ca83e301dcfa5  relay-research-evidence.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          sha = '9211a98422eafdf12cbb68d1bde3e28acd70488e'
+          orders = ('polling-first', 'cdc-first')
+          names = ('polling.json', 'cdc.json', 'summary.json')
+          with zipfile.ZipFile('relay-research-evidence.zip') as z:
+              expected = {f'{order}/{name}' for order in orders for name in (*names, 'evidence-manifest.json')}
+              assert set(z.namelist()) == expected
+              for order in orders:
+                  m = json.loads(z.read(f'{order}/evidence-manifest.json'))
+                  assert m['commit'] == sha and m['relay_order'] == order
+                  assert m['validated_measured_samples'] == 288
+                  assert set(m['sha256']) == set(names)
+                  for name in names:
+                      assert hashlib.sha256(z.read(f'{order}/{name}')).hexdigest() == m['sha256'][name]
+              print('Verified 576 measured samples across both order blocks; research JSON only.')
+          PY
+          cp ../docs/research/evidence-deposit.md README.md
+          cp ../research/release-1.1-summary.csv relay_summary.csv
+          cp ../LICENSES/CC-BY-4.0.txt LICENSE.txt
+          sha256sum LICENSE.txt README.md relay_summary.csv relay-research-evidence.zip > PACKAGE_SHA256SUMS
+          sha256sum -c PACKAGE_SHA256SUMS
+          zip -q ../midas-v1.1-research-evidence.zip LICENSE.txt README.md relay_summary.csv relay-research-evidence.zip PACKAGE_SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midas-v1.1-research-evidence
+          path: midas-v1.1-research-evidence.zip
+          if-no-files-found: error
