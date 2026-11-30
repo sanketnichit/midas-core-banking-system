@@ -1,0 +1,22 @@
+# Optional overlay: disposable CDC research only. Do not combine with a live polling deployment.
+services:
+  postgres:
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_replication_slots=4", "-c", "max_wal_senders=4", "-c", "max_slot_wal_keep_size=512MB"]
+  connect:
+    image: quay.io/debezium/connect:3.4.3.Final
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: midas-cdc-connect
+      CONFIG_STORAGE_TOPIC: midas-cdc-configs
+      OFFSET_STORAGE_TOPIC: midas-cdc-offsets
+      STATUS_STORAGE_TOPIC: midas-cdc-status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+    ports:
+      - "127.0.0.1:18083:8083"
+    depends_on:
+      - postgres
+      - kafka

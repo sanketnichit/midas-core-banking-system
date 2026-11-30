@@ -1,6 +1,6 @@
 # Outbox relay comparison — experiment protocol
 
-Status: polling baseline instrumented; CDC implementation and comparison are not yet complete.
+Status: both relay configurations and the matched comparison workflow are implemented; execution and result verification are pending.
 
 ## Question
 
@@ -32,3 +32,11 @@ A separate optional Compose profile must provide PostgreSQL logical replication,
 ## Limitations
 
 This is a local distributed-systems research design, not a regulatory compliance assessment. No CDC results, speedup, or production recovery guarantees have been established.
+
+## Matched preliminary experiment
+
+The separate relay-research workflow runs polling first, then CDC, on the same hosted runner with fresh disposable volumes for each mode. Both use the same application JAR and consumer. A two-transfer warmup precedes three repeats of 12 opposing transfers at one and four concurrent HTTP workers. Each batch waits for durable receipts and checks final balances, journal reconciliation and transaction counts. Both modes use database clock timestamps introduced in V6; insertion-to-receipt is not commit-to-broker time. Database statistics are approximate cumulative counter deltas (not CPU measurement) and include observation activity. The CDC slot flush lag is sampled after each batch. Per-run percentiles and their ranges are retained rather than pooled. Fixed relay ordering, small samples, local synthetic data and no comparative broker-outage experiment are explicit limitations. Repeat with randomized ordering, larger samples, CPU instrumentation and matched fault schedules before making stronger claims.
+
+CDC is a research-only alternative: the connector uses pgoutput, an insert-only publication, a fresh slot, and the EventRouter transform. The polling scheduler is disabled in CDC mode, and the common consumer validates the same transaction payload. WAL retention is capped at 512 MB; an invalidated slot needs operator recovery rather than silent continuation. The default local database role is privileged; dedicated replication credentials and production-grade TLS are not included.
+
+Connector references: [Debezium PostgreSQL 3.4](https://debezium.io/documentation/reference/3.4/connectors/postgresql.html) and [outbox router](https://debezium.io/documentation/reference/3.4/transformations/outbox-event-router.html).

@@ -4,6 +4,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 @Service
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "midas.outbox.relay", havingValue = "polling", matchIfMissing = true)
 public class OutboxPublisher {
     private static final int BATCH_SIZE = 20;
     private final OutboxDeliveryService delivery;

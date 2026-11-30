@@ -28,8 +28,10 @@ public class KafkaConsumerService {
     }
 
     @KafkaListener(topics = "banking-events", groupId = "midas-banking-consumer")
-    public void consumeEvent(String message,
-            @org.springframework.messaging.handler.annotation.Header(name = "X-Correlation-Id", required = false) byte[] header) {
+    public void consumeEvent(org.apache.kafka.clients.consumer.ConsumerRecord<String, String> record) {
+        String message = record.value();
+        var correlationHeader = record.headers().lastHeader("X-Correlation-Id");
+        byte[] header = correlationHeader == null ? null : correlationHeader.value();
         if (message == null) throw new InvalidBankingEventException("Missing event payload");
 
         BankingEvent event;

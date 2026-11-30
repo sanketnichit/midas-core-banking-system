@@ -1,0 +1,91 @@
+name: Relay research comparison
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'compose.cdc.yml'
+      - 'research/cdc/**'
+      - 'scripts/configure_cdc.py'
+      - 'scripts/compare_relays.py'
+      - 'scripts/summarize_relay_comparison.py'
+      - '.github/workflows/relay-research.yml'
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DB_PASSWORD: ci-research-password
+      COMPOSE_PROJECT_NAME: midas-relay-research
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Package the same application for both relays
+        run: |
+          chmod +x mvnw
+          ./mvnw -B package -DskipTests
+      - name: Run matched polling and CDC workloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MIDAS_API_TOKEN="$(openssl rand -hex 32)"
+          mkdir -p target/relay-comparison
+          APP_PID=""
+          cleanup() {
+            if [ -n "$APP_PID" ]; then
+              kill "$APP_PID" 2>/dev/null || true
+              wait "$APP_PID" 2>/dev/null || true
+              APP_PID=""
+            fi
+            # Only this isolated CI job's disposable research volumes.
+            docker compose -f docker-compose.yml -f compose.cdc.yml down -v --remove-orphans
+          }
+          trap cleanup EXIT
+          for mode in polling cdc; do
+            cleanup
+            export MIDAS_OUTBOX_RELAY="$mode"
+            if [ "$mode" = cdc ]; then
+              docker compose -f docker-compose.yml -f compose.cdc.yml up -d
+            else
+              docker compose up -d
+            fi
+            for i in {1..60}; do
+              if docker compose exec -T postgres pg_isready -U postgres -d midasdb >/dev/null 2>&1 && docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list >/dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            java -jar target/midas-core-1.1.0-SNAPSHOT.jar > "target/relay-comparison/$mode-app.log" 2>&1 &
+            APP_PID=$!
+            python3 - <<'PY'
+          import sys, time
+          sys.path.insert(0, "scripts")
+          from smoke_test import call
+          for _ in range(60):
+              try:
+                  call("/api/operator/operations/outbox")
+                  break
+              except (OSError, AssertionError):
+                  time.sleep(2)
+          else:
+              raise RuntimeError("Application readiness timeout")
+          PY
+            if [ "$mode" = cdc ]; then
+              python3 scripts/configure_cdc.py
+            fi
+            python3 scripts/compare_relays.py --relay "$mode" --requests 12 --repetitions 3
+          done
+          python3 scripts/summarize_relay_comparison.py
+      - name: Preserve research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relay-comparison
+          path: target/relay-comparison/
+          if-no-files-found: warn
