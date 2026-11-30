@@ -26,17 +26,20 @@ public class AccountService {
     private final AccountRepository accountRepository;
     private final BankTransactionRepository bankTransactionRepository;
     private final OutboxService outboxService;
+    private final LedgerService ledger;
 
     public AccountService(
             AccountRepository accountRepository,
             BankTransactionRepository bankTransactionRepository,
-            OutboxService outboxService) {
+            OutboxService outboxService, LedgerService ledger) {
 
         this.accountRepository = accountRepository;
         this.bankTransactionRepository = bankTransactionRepository;
         this.outboxService = outboxService;
+        this.ledger = ledger;
     }
 
+    @Transactional
     public Account createAccount(
             String name,
             String email,
@@ -51,7 +54,9 @@ public class AccountService {
                         balance
                 );
 
-        return accountRepository.save(account);
+        Account saved = accountRepository.save(account);
+        ledger.initialize(saved, true);
+        return saved;
     }
 
     public Account getAccount(Long id) {
@@ -88,6 +93,7 @@ public class AccountService {
                                 )
                         );
 
+        ledger.initialize(account, false);
         account.setBalance(
                 account.getBalance().add(amount)
         );
@@ -110,6 +116,7 @@ public class AccountService {
                 );
 
         bankTransactionRepository.save(transaction);
+        ledger.deposit(transaction);
 
         BankingEvent event =
                 new BankingEvent(
@@ -155,6 +162,7 @@ public class AccountService {
             );
         }
 
+        ledger.initialize(account, false);
         account.setBalance(
                 account.getBalance().subtract(amount)
         );
@@ -177,6 +185,7 @@ public class AccountService {
                 );
 
         bankTransactionRepository.save(transaction);
+        ledger.withdraw(transaction);
 
         BankingEvent event =
                 new BankingEvent(
@@ -268,6 +277,8 @@ public class AccountService {
             );
         }
 
+        ledger.initialize(sender, false);
+        ledger.initialize(recipient, false);
         sender.setBalance(
                 sender.getBalance().subtract(amount)
         );
@@ -295,6 +306,7 @@ public class AccountService {
         transaction.assignIdempotencyKey(idempotencyKey);
 
         bankTransactionRepository.save(transaction);
+        ledger.transfer(transaction);
 
         BankingEvent event =
                 new BankingEvent(

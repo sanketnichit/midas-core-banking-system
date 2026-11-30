@@ -302,6 +302,22 @@ Transfer                    +₹500
 Recipient after transfer    ₹5500
 ```
 
+## Double-entry journal and reconciliation
+
+Each new monetary operation writes a balanced debit/credit journal record in the same database transaction as the account update. The journal stores a single amount shared by both sides, so each record balances by construction.
+
+| Operation | Debit | Credit |
+|---|---|---|
+| New account opening balance | CASH | Customer liability |
+| Deposit | CASH | Customer liability |
+| Withdrawal | Customer liability | CASH |
+| Transfer | Sender liability | Recipient liability |
+| Reward | REWARD_EXPENSE | Customer liability |
+
+Existing accounts are initialized on their first subsequent balance-changing operation using their then-current balance as a clearly labelled `LEGACY_BASELINE` against `OPENING_EQUITY`. Historical transactions are not backfilled. A zero opening balance is recorded as a baseline marker; zero rewards do not create journal entries.
+
+`GET /api/ledger/accounts/{id}/reconciliation` (operator authentication required) compares the stored balance to journal credits minus debits using a consistent database snapshot. It returns MATCH, MISMATCH or UNINITIALIZED (a legacy account without a baseline). This is a simplified INR customer-liability journal, not a complete bank general ledger or regulatory accounting system. Application code appends records; database-level tamper protection and versioned schema migrations remain future work.
+
 ## Safe transfer retries
 
 Send an `Idempotency-Key` header with a unique value for each intended transfer. Reuse that exact key and the same sender, recipient and amount when retrying after a timeout.

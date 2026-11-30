@@ -36,7 +36,8 @@ class IncentiveServiceTest {
         incentiveService =
                 new IncentiveService(
                         rewardRepository,
-                        accountRepository
+                        accountRepository,
+                        org.mockito.Mockito.mock(LedgerService.class)
                 );
     }
 

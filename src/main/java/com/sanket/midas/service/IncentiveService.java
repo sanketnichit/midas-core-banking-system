@@ -23,13 +23,15 @@ public class IncentiveService {
 
     private final RewardRepository rewardRepository;
     private final AccountRepository accountRepository;
+    private final LedgerService ledger;
 
     public IncentiveService(
             RewardRepository rewardRepository,
-            AccountRepository accountRepository) {
+            AccountRepository accountRepository, LedgerService ledger) {
 
         this.rewardRepository = rewardRepository;
         this.accountRepository = accountRepository;
+        this.ledger = ledger;
     }
 
     @Transactional
@@ -74,6 +76,7 @@ public class IncentiveService {
                                 )
                         );
 
+        ledger.initialize(account, false);
         account.setBalance(
                 account.getBalance().add(rewardAmount)
         );
@@ -91,6 +94,7 @@ public class IncentiveService {
                 );
 
         rewardRepository.save(reward);
+        ledger.reward(reward);
 
         System.out.println(
                 "Reward created and credited: ₹"

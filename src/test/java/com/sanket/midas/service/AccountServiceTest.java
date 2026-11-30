@@ -42,7 +42,8 @@ class AccountServiceTest {
                 new AccountService(
                         accountRepository,
                         bankTransactionRepository,
-                        outboxService
+                        outboxService,
+                        mock(LedgerService.class)
                 );
     }
 
