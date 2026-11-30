@@ -41,8 +41,11 @@ def main():
     sender, recipient = open_account(), open_account()
     key = str(uuid.uuid4())
     body = {"senderAccountId": sender, "recipientAccountId": recipient, "amount": "10.00"}
+    # Isolate this outage from prior benchmark traffic. A sequential publisher
+    # can spend many retry timeouts on older events if the backlog is not drained.
+    wait_until(lambda: call("/api/operator/operations/outbox")["pending"] == 0, 120)
     stopped = False
-    report = {}
+    report = {"precondition_pending_events": 0, "passed": False}
     try:
         compose("stop", "kafka")
         stopped = True
@@ -52,7 +55,7 @@ def main():
         replay = call("/api/accounts/transfer", method="POST", body=body, key=key)
         assert replay["id"] == tx
         assert Decimal(str(call(f"/api/accounts/{recipient}")["balance"])) == Decimal("110.00")
-        wait_until(lambda: event_state(tx)[0] > 0, 60)
+        wait_until(lambda: event_state(tx)[0] > 0, 90)
         attempts, published = event_state(tx)
         assert not published
         report["outage_seconds_observed"] = round(time.monotonic() - start, 3)
