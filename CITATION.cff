@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use the software, please cite the released version."
+type: software
+title: "Midas Core Banking System"
+authors:
+  - family-names: Nichit
+    given-names: Sanket
+version: "1.1.0"
+date-released: 2026-11-30
+repository-code: "https://github.com/sanketnichit/midas-core-banking-system"
+url: "https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0"

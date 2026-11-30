@@ -135,3 +135,7 @@ Midas is a local learning project. Use made-up accounts and amounts only. It is 
 ## License
 
 Original software: [MIT](LICENSE). Original research text and experimental data: [CC BY 4.0](LICENSES/CC-BY-4.0.txt). The Maven Wrapper retains its Apache license. See [licensing details](LICENSING.md).
+
+## Citation
+
+For software citations, use [CITATION.cff](CITATION.cff) and the [v1.1.0 release](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0). The research evidence is tied to source commit `9211a98422eafdf12cbb68d1bde3e28acd70488e`.
