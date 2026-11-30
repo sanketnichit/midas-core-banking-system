@@ -125,6 +125,8 @@ Read the [full results](docs/research/release-1.1-results.md), [experiment setup
 - [EUR payment simulation](docs/research/euro-payment-lab.md)
 - [Consent and privacy](docs/research/open-banking-privacy-lab.md)
 - [Research report](docs/research/technical-report.md)
+- [Preprint draft](docs/research/preprint.md)
+- [Reproduction notes](docs/research/reproduction-v1.1.md)
 - [Security and limits](SECURITY.md)
 - [Changes](CHANGELOG.md)
 

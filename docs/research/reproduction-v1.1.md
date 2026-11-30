@@ -1,0 +1,15 @@
+# Reproduce the v1.1.0 experiment
+
+Use release commit `9211a98422eafdf12cbb68d1bde3e28acd70488e`, not the current development head.
+
+The [release](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0) contains the executable, raw research ZIP and SHA256SUMS. The archive workflow packages the exact tagged source, research ZIP and release checksum file; its own manifest hashes the included files. It does not modify the release. The separate CSV lists median run percentiles transcribed from the release research logs; it is not the raw dataset.
+
+## Run the experiments
+
+Install Java 17, Docker with Compose and Python 3.11+. Check out the release commit and follow the README. The application CI workflow runs the Java tests, packaged application, browser, Docker and recovery checks. The relay research workflow creates fresh disposable databases, runs each relay independently, uses both orders, and saves all measured samples. See `.github/workflows/relay-research.yml` in the tagged source for the exact commands. Do not stop shared infrastructure or use real accounts.
+
+The [application run](https://github.com/sanketnichit/midas-core-banking-system/actions/runs/46412978328) passed 83 tests. The [research run](https://github.com/sanketnichit/midas-core-banking-system/actions/runs/46412978279) validated 576 measured transfers across 24 runs.
+
+## Publication
+
+The manuscript is a preprint draft. Confirm author details, contributions and rights before depositing it. The repository has no explicit license at the release commit. Do not assume permission to redistribute software or third-party components under a new license. No Zenodo DOI is asserted. A paper deposit can be prepared separately from software redistribution.

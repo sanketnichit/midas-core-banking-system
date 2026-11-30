@@ -1,0 +1,9 @@
+order,workers,relay,p50_ms,p95_ms,p99_ms
+polling-first,1,polling,1729.893,3724.209,3725.125
+polling-first,1,cdc,817.600,846.981,847.021
+polling-first,4,polling,1807.077,3860.202,3865.357
+polling-first,4,cdc,521.281,526.944,528.273
+cdc-first,1,polling,1588.887,3598.876,3599.371
+cdc-first,1,cdc,734.271,774.844,775.284
+cdc-first,4,polling,1673.678,3723.512,3730.256
+cdc-first,4,cdc,347.751,473.527,660.818

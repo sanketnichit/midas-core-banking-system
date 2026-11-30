@@ -1,0 +1,56 @@
+name: Midas reproduction archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/reproduction-archive.yml'
+      - 'docs/research/preprint.md'
+      - 'docs/research/reproduction-v1.1.md'
+      - 'research/release-1.1-summary.csv'
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assemble exact release source and evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA=9211a98422eafdf12cbb68d1bde3e28acd70488e
+          test "$(git rev-parse v1.1.0^{commit})" = "$SHA"
+          mkdir -p bundle
+          git archive --format=zip --prefix=midas-core-1.1.0/ "$SHA" > bundle/midas-source.zip
+          gh release download v1.1.0 -p relay-research-evidence.zip -p SHA256SUMS -D bundle
+          cd bundle
+          printf '%s\n' '3cd6267071ce2e10da8c9ee11e8f5bb64a356d8dc9e9c032d06ca83e301dcfa5  relay-research-evidence.zip' '1393a726d2fd4853fe127154b2b40a6f50c2ae7dbd5bc00a288e6337de329dd3  SHA256SUMS' | sha256sum -c -
+          mv SHA256SUMS RELEASE_SHA256SUMS
+          python3 - <<'PY'
+          import zipfile, hashlib, json
+          with zipfile.ZipFile('relay-research-evidence.zip') as z:
+              for order in ('polling-first', 'cdc-first'):
+                  m = json.loads(z.read(order + '/evidence-manifest.json'))
+                  assert m['commit'] == '9211a98422eafdf12cbb68d1bde3e28acd70488e'
+                  assert m['relay_order'] == order and m['validated_measured_samples'] == 288
+                  for name in ('polling.json', 'cdc.json', 'summary.json'):
+                      assert hashlib.sha256(z.read(order + '/' + name)).hexdigest() == m['sha256'][name]
+          PY
+          cp ../docs/research/preprint.md ../docs/research/reproduction-v1.1.md ../research/release-1.1-summary.csv .
+          sha256sum * > PACKAGE_SHA256SUMS
+          cd ..
+          zip -q -r midas-v1.1-reproduction.zip bundle
+          sha256sum midas-v1.1-reproduction.zip > midas-v1.1-reproduction.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midas-v1.1-reproduction
+          path: |
+            midas-v1.1-reproduction.zip
+            midas-v1.1-reproduction.zip.sha256
+          if-no-files-found: error
