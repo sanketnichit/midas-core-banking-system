@@ -1,5 +1,6 @@
 package com.sanket.midas.config;
 
+import com.sanket.midas.service.CustomerCredentials;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,7 +30,7 @@ public class ApiSecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(
             HttpSecurity http,
-            @Value("${midas.security.operator-token}") String token) throws Exception {
+            @Value("${midas.security.operator-token}") String token, CustomerCredentials credentials) throws Exception {
         if (!token.matches("[A-Za-z0-9._~-]{32,128}")) {
             throw new IllegalStateException(
                     "Set MIDAS_API_TOKEN to a random URL-safe token of 32–128 characters");
@@ -50,16 +51,19 @@ public class ApiSecurityConfig {
                 }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/**").hasRole("OPERATOR")
+                        .requestMatchers("/api/customer/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/**", "/actuator/**").hasRole("OPERATOR")
                         .anyRequest().denyAll())
-                .addFilterBefore(new OperatorTokenFilter(token), AnonymousAuthenticationFilter.class)
+                .addFilterBefore(new OperatorTokenFilter(token, credentials), AnonymousAuthenticationFilter.class)
                 .build();
     }
 
     private static final class OperatorTokenFilter extends OncePerRequestFilter {
         private final byte[] expected;
+        private final CustomerCredentials credentials;
 
-        private OperatorTokenFilter(String token) {
+        private OperatorTokenFilter(String token, CustomerCredentials credentials) {
+            this.credentials = credentials;
             expected = token.getBytes(StandardCharsets.UTF_8);
         }
 
@@ -74,6 +78,13 @@ public class ApiSecurityConfig {
                 context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                         "operator", null, List.of(new SimpleGrantedAuthority("ROLE_OPERATOR"))));
                 SecurityContextHolder.setContext(context);
+            } else if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                credentials.authenticate(header.substring(7)).ifPresent(accountId -> {
+                    SecurityContext context = SecurityContextHolder.createEmptyContext();
+                    context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                            accountId, null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
+                    SecurityContextHolder.setContext(context);
+                });
             }
             chain.doFilter(request, response);
         }

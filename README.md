@@ -253,7 +253,7 @@ http://localhost:8080
 
 ## Database schema and upgrades
 
-Flyway owns schema evolution; Hibernate validates mappings instead of altering tables. Fresh databases migrate automatically. Migration V1 creates the five core tables and adopts supported older Hibernate-created schemas by adding the missing idempotency and delivery fields. V2 adds integrity constraints, indexes and a ledger mutation guard.
+Flyway owns schema evolution; Hibernate validates mappings instead of altering tables. Fresh databases migrate automatically. Migration V1 creates the five core tables and adopts supported older Hibernate-created schemas by adding the missing idempotency and delivery fields. V2 adds integrity constraints, indexes and a ledger mutation guard. V3 adds hashed, account-scoped customer credentials.
 
 For a database created by an earlier version of Midas, stop all old application instances, back up PostgreSQL, and review the schema before enabling legacy adoption once:
 
@@ -262,7 +262,7 @@ $env:MIDAS_ADOPT_LEGACY_SCHEMA = "true"
 .\mvnw.cmd spring-boot:run
 ```
 
-After successful migration, remove the flag (`Remove-Item Env:MIDAS_ADOPT_LEGACY_SCHEMA`) and restart normally. Never enable this against an unrelated database. The baseline version is zero so both migrations are applied to an existing schema. The migration does not delete data or silently correct invalid records: constraint violations abort the migration and require investigation. Restore a verified backup if rollback is needed. Existing balances retain the lazy legacy ledger-baseline behavior.
+After successful migration, remove the flag (`Remove-Item Env:MIDAS_ADOPT_LEGACY_SCHEMA`) and restart normally. Never enable this against an unrelated database. The baseline version is zero so all migrations are applied to an existing schema. The migration does not delete data or silently correct invalid records: constraint violations abort the migration and require investigation. Restore a verified backup if rollback is needed. Existing balances retain the lazy legacy ledger-baseline behavior.
 
 The journal rejects UPDATE, DELETE and TRUNCATE at the database level; privileged administrators can still alter or remove the guard. This is not a cryptographic audit trail. The local database role remains privileged, and historical data created before the journal is not reconstructed.
 
@@ -282,13 +282,30 @@ http://localhost:8080/v3/api-docs
 
 ## API authentication
 
-All `/api/**` endpoints require `Authorization: Bearer <operator-token>`. Swagger UI and the OpenAPI document remain available locally; use the Authorize button to enter the token. For a PowerShell request:
+Operator endpoints require `Authorization: Bearer <operator-token>`; `/api/customer/**` requires a customer credential. Swagger UI and the OpenAPI document remain available locally; use the Authorize button to enter the token. For a PowerShell request:
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/api/accounts -Headers @{ Authorization = "Bearer $env:MIDAS_API_TOKEN" }
 ```
 
-Missing or incorrect credentials return HTTP 401. The API is stateless and accepts bearer headers only, not cookie or HTTP Basic authentication. The application, PostgreSQL and Kafka host ports bind to loopback for local use. The token grants operator access to all accounts; it is not a customer identity or account-ownership control. Do not deploy this demonstration publicly or use real financial data.
+Missing or incorrect credentials return HTTP 401. The API is stateless and accepts bearer headers only, not cookie or HTTP Basic authentication. The application, PostgreSQL and Kafka host ports bind to loopback for local use. The operator token grants access to all operator endpoints, while separately issued customer tokens only grant access to their own customer routes. Do not deploy this demonstration publicly or use real financial data.
+
+## Customer access
+
+The operator provisions a short-lived credential for an existing account with `POST /api/operator/credentials/accounts/{accountId}`. The response contains a random 256-bit bearer token shown only once, its credential ID, account ID and expiry (24 hours). PostgreSQL stores only the SHA-256 hash. Revoke it with `DELETE /api/operator/credentials/{credentialId}`.
+
+| Customer endpoint | Purpose |
+|---|---|
+| GET /api/customer/account | Own account |
+| GET /api/customer/transactions | Own transaction history |
+| GET /api/customer/rewards | Own rewards |
+| POST /api/customer/transfers | Transfer from own account to a recipient |
+
+A customer cannot access operator routes, list all accounts, issue credentials, deposit or withdraw cash. For customer transfers, the sender is derived from the authenticated credential; the body includes only recipientAccountId and amount. The Idempotency-Key header is required and scoped to the sender. This is an operator-provisioned local demo, not a public customer registration, password, identity-verification or recovery system. Revocation applies to subsequent authentication checks, not requests already in progress.
+
+## Operational monitoring
+
+Operator-authenticated endpoints: `GET /actuator/health`, `GET /actuator/metrics`, `GET /actuator/metrics/http.server.requests` and `GET /api/operator/operations/outbox` (pending and previously failed unpublished event counts). Outbox counts are approximate operational observations, not an atomic accounting report. Health details are hidden; metrics and health are not publicly exposed.
 
 ## Example Transfer
 
@@ -371,7 +388,7 @@ Invoke-RestMethod http://localhost:8080/api/accounts/transfer -Method Post -Head
 
 Opening balances must be non-negative. Deposits, withdrawals and transfers must be strictly positive. All input amounts accept up to 16 integer digits and two decimal places; excess precision is rejected rather than rounded. The service validates these rules independently of HTTP request validation.
 
-This is a local learning backend; it requires an operator token but does not yet enforce customer account ownership or idempotency for all money operations. Do not expose it publicly or use real financial data.
+This is a local learning backend; it supports account-scoped customer credentials but does not yet enforce idempotency for operator deposits and withdrawals. Do not expose it publicly or use real financial data.
 
 ## Testing
 
@@ -432,3 +449,13 @@ This project demonstrates practical backend concepts including:
 ## License
 
 This project is intended as a portfolio and learning project.
+
+## Repeatable local performance check
+
+With the application running and an existing synthetic account, use Python 3.10+ (standard library only):
+
+```powershell
+python scripts/benchmark_reads.py --account-id 1 --requests 200 --workers 8
+```
+
+Set MIDAS_API_TOKEN in the shell first. The benchmark uses only loopback HTTP and authenticated GET requests, reports observed success/failure counts, wall-clock throughput and p50/p95/p99 successful-request latency in JSON, and never moves money. It is a local smoke benchmark, not a production load test; numbers depend on your machine and dataset. No benchmark result is claimed until the script is actually run.

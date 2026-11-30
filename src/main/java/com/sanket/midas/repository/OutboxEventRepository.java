@@ -21,6 +21,9 @@ public interface OutboxEventRepository
             """, nativeQuery = true)
     Optional<OutboxEvent> lockNextReady(@Param("now") LocalDateTime now);
 
+    long countByPublishedAtIsNull();
+    long countByPublishedAtIsNullAndPublishAttemptsGreaterThan(Integer attempts);
+
     List<OutboxEvent>
     findByPublishedAtIsNullOrderByCreatedAtAsc();
 }
