@@ -12,7 +12,7 @@ The [application run](https://github.com/sanketnichit/midas-core-banking-system/
 
 ## Publication
 
-The manuscript is a preprint draft. Confirm author details, contributions and rights before depositing it. The later [licensing notice](../../LICENSING.md) covers the author's original material in the unchanged release snapshot. The archive includes the MIT, CC BY 4.0 and Apache Maven Wrapper notices. Third-party rights remain unchanged. The reserved Zenodo DOI is not registered until the deposit is published.
+The manuscript is a preprint draft. Confirm author details, contributions and rights before depositing it. The later [licensing notice](../../LICENSING.md) covers the author's original material in the unchanged release snapshot. The archive includes the MIT, CC BY 4.0 and Apache Maven Wrapper notices. Third-party rights remain unchanged. Research record: [Zenodo preprint](https://zenodo.org/records/24683649), DOI `10.5281/zenodo.24683649`. The DOI identifies the preprint and research deposit, not the software.
 
 ## Zenodo deposit scope
 

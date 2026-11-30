@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use the software, please cite the released version."
+message: "Cite the released software for software use and the preprint for the research comparison."
 type: software
 title: "Midas Core Banking System"
 authors:
@@ -9,3 +9,16 @@ version: "1.1.0"
 date-released: 2026-11-30
 repository-code: "https://github.com/sanketnichit/midas-core-banking-system"
 url: "https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0"
+references:
+  - type: report
+    title: "Transactional outbox polling and change data capture in a local banking workload"
+    authors:
+      - family-names: Nichit
+        given-names: Sanket
+    year: 2026
+    version: "1.0"
+    doi: "10.5281/zenodo.24683649"
+    url: "https://zenodo.org/records/24683649"
+    institution:
+      name: Zenodo
+    notes: "Preprint; separate from the software release."

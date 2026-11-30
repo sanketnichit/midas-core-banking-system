@@ -4,7 +4,9 @@ A Java banking backend built with Spring Boot, PostgreSQL and Kafka. The project
 
 Midas handles local account balances, money transfers, rewards and transaction history. It also compares two ways of sending database events to Kafka: scheduled outbox polling and Debezium change data capture (CDC).
 
-[Release v1.1.0](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0) | [Test results](docs/research/release-1.1-results.md) | [Technical report](docs/research/technical-report.md)
+[![Preprint DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24683649.svg)](https://doi.org/10.5281/zenodo.24683649)
+
+[Zenodo preprint](https://zenodo.org/records/24683649) | [Release v1.1.0](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0) | [Test results](docs/research/release-1.1-results.md) | [Technical report](docs/research/technical-report.md)
 
 ## What it does
 
@@ -125,7 +127,8 @@ Read the [full results](docs/research/release-1.1-results.md), [experiment setup
 - [EUR payment simulation](docs/research/euro-payment-lab.md)
 - [Consent and privacy](docs/research/open-banking-privacy-lab.md)
 - [Research report](docs/research/technical-report.md)
-- [Preprint draft](docs/research/preprint.md)
+- [Preprint on Zenodo](https://zenodo.org/records/24683649)
+- [Manuscript source draft](docs/research/preprint.md)
 - [Reproduction notes](docs/research/reproduction-v1.1.md)
 - [Security and limits](SECURITY.md)
 - [Changes](CHANGELOG.md)
@@ -139,3 +142,9 @@ Original software: [MIT](LICENSE). Original research text and experimental data:
 ## Citation
 
 For software citations, use [CITATION.cff](CITATION.cff) and the [v1.1.0 release](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0). The research evidence is tied to source commit `9211a98422eafdf12cbb68d1bde3e28acd70488e`.
+
+For the research comparison, cite the preprint separately:
+
+Nichit, S. (2026). *Transactional outbox polling and change data capture in a local banking workload* (v1.0, preprint). Zenodo. [10.5281/zenodo.24683649](https://doi.org/10.5281/zenodo.24683649).
+
+The deposit contains research material, not the software source or executable. The DOI refers to the preprint, not the GitHub software release.
