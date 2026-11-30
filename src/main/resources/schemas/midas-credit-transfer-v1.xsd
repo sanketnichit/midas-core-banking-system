@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+ targetNamespace="urn:midas:lab:credit-transfer:1"
+ xmlns:m="urn:midas:lab:credit-transfer:1" elementFormDefault="qualified">
+  <!-- Private laboratory profile. Not an official ISO 20022 schema. -->
+  <xs:simpleType name="Uuid">
+    <xs:restriction base="xs:string"><xs:length value="36"/>
+      <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Iban"><xs:restriction base="xs:string">
+    <xs:minLength value="22"/><xs:maxLength value="42"/>
+    <xs:pattern value="[A-Za-z0-9 ]+"/>
+  </xs:restriction></xs:simpleType>
+  <xs:simpleType name="Name"><xs:restriction base="xs:string">
+    <xs:minLength value="1"/><xs:maxLength value="140"/>
+  </xs:restriction></xs:simpleType>
+  <xs:simpleType name="Amount"><xs:restriction base="xs:decimal">
+    <xs:totalDigits value="18"/><xs:fractionDigits value="2"/>
+    <xs:minExclusive value="0"/><xs:maxInclusive value="9999999999999999.99"/>
+  </xs:restriction></xs:simpleType>
+  <xs:simpleType name="Acknowledgment"><xs:restriction base="xs:string">
+    <xs:enumeration value="true"/><xs:enumeration value="false"/>
+  </xs:restriction></xs:simpleType>
+  <xs:element name="CreditTransfer">
+    <xs:complexType><xs:all>
+      <xs:element name="EndToEndId" type="m:Uuid"/>
+      <xs:element name="DebtorIBAN" type="m:Iban"/>
+      <xs:element name="CreditorIBAN" type="m:Iban"/>
+      <xs:element name="CreditorName" type="m:Name"/>
+      <xs:element name="InstdAmt"><xs:complexType><xs:simpleContent>
+        <xs:extension base="m:Amount"><xs:attribute name="Ccy" type="xs:string" use="required" fixed="EUR"/></xs:extension>
+      </xs:simpleContent></xs:complexType></xs:element>
+      <xs:element name="AcknowledgeDiscrepancy" type="m:Acknowledgment"/>
+    </xs:all></xs:complexType>
+  </xs:element>
+</xs:schema>

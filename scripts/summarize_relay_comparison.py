@@ -10,6 +10,8 @@ def main():
     reports = {mode: json.loads((ROOT / f"{mode}.json").read_text())
                for mode in ("polling", "cdc")}
     assert all(report["passed"] for report in reports.values())
+    assert reports["polling"]["order"] == reports["cdc"]["order"]
+    assert reports["polling"]["commit"] == reports["cdc"]["commit"]
     rows = []
     for workers in (1, 4):
         groups = {mode: [run for run in report["runs"] if run["workers"] == workers]
@@ -23,8 +25,9 @@ def main():
                              "median_of_run_percentiles_ms": statistics.median(values),
                              "minimum_ms": min(values), "maximum_ms": max(values),
                              "runs": len(values)})
-    result = {"summary": rows, "limitations": [
-        "Local synthetic workload, one shared runner, polling always precedes CDC.",
+    result = {"order": reports["polling"]["order"], "commit": reports["polling"]["commit"],
+              "summary": rows, "limitations": [
+        "Local synthetic workload; this block uses one runner and one relay order. Compare the reverse-order block separately.",
         "Receipt latency includes transaction and consumer processing; not broker acknowledgement latency.",
         "Database counters are approximate and include observation queries.",
         "Three repetitions are a preliminary comparison, not a production capacity claim."

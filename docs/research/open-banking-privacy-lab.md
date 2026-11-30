@@ -31,3 +31,5 @@ This demonstrates data segregation and selective erasure, not an implementation 
 No verified third-party registration, authorization-code flow, PAR, PKCE, mTLS, DPoP, SCA, independent authorization server, TLS, or token audience binding is implemented. Bearer credentials can be replayed if stolen until revoked, expired, or payment consumption prevents a different transfer. The local operator remains privileged. A production system would need independently verified regulatory and privacy requirements, identity assurance, key management, retention rules and security testing.
 
 Tests exercise role separation, account ownership, expiry, revocation, scoped payment restrictions, concurrent retries and preservation of ledger records after optional-profile deletion.
+
+Candidate hardening: issuing a consent, modifying an optional profile and selective erasure acquire the same per-owner transaction advisory lock. This defines a serialized order; an operation occurring after erasure may create new optional data or a new grant, as intentionally allowed by this lab.

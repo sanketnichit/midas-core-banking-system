@@ -29,6 +29,18 @@ class PaymentXmlTest {
         assertEquals("Demo Payee",parsed.creditorName());
         assertFalse(parsed.acknowledgeDiscrepancy());
     }
+    @Test void schemaRejectsMissingFieldsUnknownAttributesAndMalformedIdentifiers() {
+        assertThrows(InvalidMoneyAmountException.class, () -> PaymentXml.parse(XML.replace(
+                "<CreditorName>Demo Payee</CreditorName>", "")));
+        assertThrows(InvalidMoneyAmountException.class, () -> PaymentXml.parse(XML.replace(
+                "<CreditorName>", "<CreditorName extra=\"unexpected\">")));
+        assertThrows(InvalidMoneyAmountException.class, () -> PaymentXml.parse(XML.replace(
+                "00000000-0000-4000-8000-000000000001", "0-0-4-8-1")));
+        assertThrows(InvalidMoneyAmountException.class, () -> PaymentXml.parse(XML.replace("12.50", "0.00")));
+        assertThrows(InvalidMoneyAmountException.class, () -> PaymentXml.parse(XML.replace(
+                "urn:midas:lab:credit-transfer:1", "urn:unknown")));
+    }
+
     @Test void rejectsExternalEntitiesAndInvalidFields() {
         assertThrows(InvalidMoneyAmountException.class,()->PaymentXml.parse(
                 "<!DOCTYPE CreditTransfer [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]>"

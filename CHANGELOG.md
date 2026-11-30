@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.1.0 (development)
+## 1.1.0-rc.1 (candidate)
+
+- Bundled local XML schema with additional validation and regression checks.
+- Serialize optional profile changes, consent issuance and erasure per customer.
+- Counterbalanced relay experiments with 24 transfers per run and evidence validation.
+- Consolidated technical report and release checklist.
 
 - Customer-owned, expiring scoped consent for delegated account reads and one-time payment initiation.
 - Optional profile deletion, consent revocation and privacy audit records.

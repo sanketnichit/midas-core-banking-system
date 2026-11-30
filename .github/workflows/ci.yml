@@ -64,7 +64,7 @@ jobs:
         run: |
           ./mvnw -B package -DskipTests
           export MIDAS_API_TOKEN="$(openssl rand -hex 32)"
-          java -jar target/midas-core-1.1.0-SNAPSHOT.jar > target/smoke-server.log 2>&1 &
+          java -jar target/midas-core-1.1.0-rc.1.jar > target/smoke-server.log 2>&1 &
           APP_PID=$!
           trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
           python3 scripts/smoke_test.py
@@ -96,6 +96,14 @@ jobs:
             target/outbox-latency.json
             target/screenshots/
           if-no-files-found: ignore
+
+      - name: Preserve candidate executable
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: midas-release-candidate
+          path: target/midas-core-1.1.0-rc.1.jar
+          if-no-files-found: error
 
       - name: Stop infrastructure
         if: always()

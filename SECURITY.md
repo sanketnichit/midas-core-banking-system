@@ -11,3 +11,7 @@ Midas is a local educational banking service. Do not expose it publicly or use r
 - Customer onboarding, MFA, distributed rate limits, external payment authorization, comprehensive penetration testing and production secret management are out of scope.
 
 Report suspected vulnerabilities privately through GitHub's repository security reporting feature if enabled. Avoid publishing credentials or personal data in an issue.
+
+- Delegated consent credentials are short-lived opaque bearer tokens, not an OAuth/FAPI authorization server. Optional-profile erasure is not full account erasure or statutory retention enforcement.
+- The EUR XML endpoint validates a private bundled schema with external resource resolution disabled; it is not an official ISO 20022 schema.
+- CDC mode uses privileged local replication access and a loopback-only Connect endpoint, exclusively for disposable research stacks.

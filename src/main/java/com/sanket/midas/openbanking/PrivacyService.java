@@ -10,7 +10,8 @@ import java.util.List;
 @Service
 public class PrivacyService {
     private final JdbcTemplate jdbc;
-    public PrivacyService(JdbcTemplate jdbc){this.jdbc=jdbc;}
+    private final PrivacyMutationLock privacyLock;
+    public PrivacyService(JdbcTemplate jdbc, PrivacyMutationLock privacyLock){this.jdbc=jdbc;this.privacyLock=privacyLock;}
     public record Profile(String displayAlias){}
     public record Erasure(int optionalProfilesDeleted,int activeConsentsRevoked,String retainedRecords){}
 
@@ -18,6 +19,7 @@ public class PrivacyService {
     public Profile put(Long account,String alias){
         if(alias==null||alias.isBlank()||alias.length()>80||alias.codePoints().anyMatch(Character::isISOControl))
             throw new InvalidMoneyAmountException("Alias must be 1–80 non-control characters");
+        privacyLock.acquire(account);
         jdbc.update("""
                 insert into optional_customer_profile(account_id,display_alias) values (?,?)
                 on conflict(account_id) do update set display_alias=excluded.display_alias,updated_at=clock_timestamp()
@@ -32,6 +34,7 @@ public class PrivacyService {
     }
     @Transactional
     public Erasure erase(Long account){
+        privacyLock.acquire(account);
         int deleted=jdbc.update("delete from optional_customer_profile where account_id=?",account);
         int revoked=jdbc.update("""
                 update access_consent set revoked_at=clock_timestamp() where account_id=?

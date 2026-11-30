@@ -40,3 +40,5 @@ References:
 - SWIFT IBAN registry: https://www.swift.com/standards/data-standards/iban-international-bank-account-number
 - ECB Instant Payments Regulation: https://www.ecb.europa.eu/paym/retail/instant_payments/html/instant_payments_regulation.en.html
 - EPC Verification of Payee: https://www.europeanpaymentscouncil.eu/what-we-do/other-schemes/verification-payee-vop
+
+The candidate validates the private XML structure using the bundled [XSD](../../src/main/resources/schemas/midas-credit-transfer-v1.xsd), plus parser checks and business validation. [Example message](../../research/examples/euro-credit-transfer.xml). This is still not an official ISO 20022 schema.

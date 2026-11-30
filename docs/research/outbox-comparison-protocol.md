@@ -40,3 +40,7 @@ The separate relay-research workflow runs polling first, then CDC, on the same h
 CDC is a research-only alternative: the connector uses pgoutput, an insert-only publication, a fresh slot, and the EventRouter transform. The polling scheduler is disabled in CDC mode, and the common consumer validates the same transaction payload. WAL retention is capped at 512 MB; an invalidated slot needs operator recovery rather than silent continuation. The default local database role is privileged; dedicated replication credentials and production-grade TLS are not included.
 
 Connector references: [Debezium PostgreSQL 3.4](https://debezium.io/documentation/reference/3.4/connectors/postgresql.html) and [outbox router](https://debezium.io/documentation/reference/3.4/transformations/outbox-event-router.html).
+
+## Revised candidate experiment
+
+The candidate workflow runs polling-first and CDC-first blocks on separate hosted runners, with matched fresh volumes and the same packaged app within each block. Each run uses 24 transfers, with three repeats at each of two concurrency levels. The two blocks yield 576 measured transfers if complete. This reduces fixed-order dependence without eliminating runner variation. A verifier checks run counts, sample uniqueness, raw percentile calculations, financial checks and commit/order provenance, then hashes the evidence. Results are pending execution; the preliminary 144-transfer results remain a separate completed experiment.

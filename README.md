@@ -525,3 +525,7 @@ The operator-only EUR module adds separate EUR accounts, IT/DE IBAN checks, loca
 ## Delegated access and selective privacy erasure
 
 The local Open Banking research module provides customer-issued, short-lived account-read or single-payment consent, scoped third-party bearer credentials, revocation, optional-profile deletion and minimal audit evidence. It does not implement OAuth/FAPI or certified regulatory compliance. See [consent and privacy lab](docs/research/open-banking-privacy-lab.md) and [preliminary relay results](docs/research/preliminary-relay-results.md).
+
+## 1.1 release candidate and research evidence
+
+See the [consolidated technical report](docs/research/technical-report.md) and [release checklist](docs/release-1.1-checklist.md). The candidate adds a bundled local credit-transfer XSD and counterbalanced relay experiments (24 transfers per run). Candidate CI retains the executable; research CI retains raw observations and hash manifests. Stable v1.0.0 is unchanged until the next release is verified.

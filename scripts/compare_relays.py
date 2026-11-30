@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -111,7 +112,8 @@ def main():
     assert call("/api/operator/operations/outbox")["relayMode"] == args.relay
     output = Path("target/relay-comparison")
     output.mkdir(parents=True, exist_ok=True)
-    report = {"relay": args.relay, "measurement": "database insertion to durable consumer receipt, same clock",
+    report = {"relay": args.relay, "commit": os.environ.get("GITHUB_SHA"),
+              "order": os.environ.get("RELAY_ORDER", "manual"), "measurement": "database insertion to durable consumer receipt, same clock",
               "warmup": run_batch(args.relay, 2, 1), "runs": [], "passed": False}
     try:
         for workers in (1, 4):

@@ -29,13 +29,15 @@ import java.util.UUID;
 @Service
 public class ConsentService {
     private final JdbcTemplate jdbc;
+    private final PrivacyMutationLock privacyLock;
     private final AccountRepository accounts;
     private final AccountService banking;
     private final BankTransactionRepository transactions;
     private final SecureRandom random = new SecureRandom();
 
     public ConsentService(JdbcTemplate jdbc, AccountRepository accounts, AccountService banking,
-                          BankTransactionRepository transactions) {
+                          BankTransactionRepository transactions, PrivacyMutationLock privacyLock) {
+        this.privacyLock=privacyLock;
         this.jdbc=jdbc; this.accounts=accounts; this.banking=banking; this.transactions=transactions;
     }
 
@@ -58,6 +60,7 @@ public class ConsentService {
             if(recipient==null||accountId.equals(recipient)||!accounts.existsById(recipient))
                 throw new InvalidMoneyAmountException("A distinct existing recipient is required");
         }
+        privacyLock.acquire(accountId);
         UUID id=UUID.randomUUID();
         byte[] secret=new byte[32];random.nextBytes(secret);
         String token="ob_"+Base64.getUrlEncoder().withoutPadding().encodeToString(secret);

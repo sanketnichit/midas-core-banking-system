@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CreditTransfer xmlns="urn:midas:lab:credit-transfer:1">
+  <EndToEndId>00000000-0000-4000-8000-000000000001</EndToEndId>
+  <DebtorIBAN>DE89370400440532013000</DebtorIBAN>
+  <CreditorIBAN>IT60X0542811101000000123456</CreditorIBAN>
+  <CreditorName>Demo Payee</CreditorName>
+  <InstdAmt Ccy="EUR">12.50</InstdAmt>
+  <AcknowledgeDiscrepancy>false</AcknowledgeDiscrepancy>
+</CreditTransfer>

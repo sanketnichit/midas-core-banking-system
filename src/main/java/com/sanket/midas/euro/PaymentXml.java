@@ -19,7 +19,22 @@ public final class PaymentXml {
     private static final Set<String> FIELDS = Set.of("EndToEndId","DebtorIBAN","CreditorIBAN",
             "CreditorName","InstdAmt","AcknowledgeDiscrepancy");
 
+    private static final javax.xml.validation.Schema SCHEMA = loadSchema();
+
     private PaymentXml() {}
+
+    private static javax.xml.validation.Schema loadSchema() {
+        var factory = javax.xml.validation.SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+        try (var stream = PaymentXml.class.getResourceAsStream("/schemas/midas-credit-transfer-v1.xsd")) {
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            if (stream == null) throw new IllegalStateException("Missing payment schema");
+            return factory.newSchema(new javax.xml.transform.stream.StreamSource(stream));
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot load local payment schema", e);
+        }
+    }
 
     public static EuroPaymentController.Instruction parse(String input) {
         try {
@@ -32,7 +47,17 @@ public final class PaymentXml {
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA,"");
             factory.setXIncludeAware(false);
             factory.setExpandEntityReferences(false);
-            Element root = factory.newDocumentBuilder().parse(new InputSource(new StringReader(input))).getDocumentElement();
+            var builder = factory.newDocumentBuilder();
+            builder.setErrorHandler(new org.xml.sax.helpers.DefaultHandler() {
+                @Override public void error(org.xml.sax.SAXParseException e) throws org.xml.sax.SAXException { throw e; }
+                @Override public void fatalError(org.xml.sax.SAXParseException e) throws org.xml.sax.SAXException { throw e; }
+            });
+            var document = builder.parse(new InputSource(new StringReader(input)));
+            var validator = SCHEMA.newValidator();
+            validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            validator.validate(new javax.xml.transform.dom.DOMSource(document));
+            Element root = document.getDocumentElement();
             if (!NS.equals(root.getNamespaceURI()) || !"CreditTransfer".equals(root.getLocalName()))
                 throw new IllegalArgumentException();
             Map<String,String> values = new HashMap<>();
@@ -52,7 +77,9 @@ public final class PaymentXml {
             if (!Set.of("true","false").contains(ack)) throw new IllegalArgumentException();
             String amount=values.get("InstdAmt");
             if (!amount.matches("[0-9]{1,16}(\\.[0-9]{1,2})?")) throw new IllegalArgumentException();
-            return new EuroPaymentController.Instruction(UUID.fromString(values.get("EndToEndId")),
+            UUID id = UUID.fromString(values.get("EndToEndId"));
+            if (!id.toString().equalsIgnoreCase(values.get("EndToEndId"))) throw new IllegalArgumentException();
+            return new EuroPaymentController.Instruction(id,
                     values.get("DebtorIBAN"),values.get("CreditorIBAN"),values.get("CreditorName"),
                     new BigDecimal(amount),Boolean.parseBoolean(ack));
         } catch (Exception e) {
