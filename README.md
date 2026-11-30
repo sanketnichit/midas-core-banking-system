@@ -200,7 +200,7 @@ Install:
 - Docker Desktop
 - Git
 
-### 1. Configure the database password
+### 1. Configure local credentials
 
 The application reads the PostgreSQL password from the `DB_PASSWORD` environment variable.
 
@@ -208,9 +208,10 @@ On Windows PowerShell:
 
 ```powershell
 $env:DB_PASSWORD="your-password"
+$env:MIDAS_API_TOKEN = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
 ```
 
-Do not commit real passwords or secret values to Git.
+The application requires `MIDAS_API_TOKEN`, an operator token of 32–128 URL-safe characters (letters, digits, `.`, `_`, `~`, `-`). Generate a random token, keep it private, and set it in the shell running the application. On Linux/macOS, `export MIDAS_API_TOKEN=$(openssl rand -hex 32)` generates a suitable token. Do not commit real passwords or tokens to Git.
 
 ### 2. Start PostgreSQL and Kafka
 
@@ -264,6 +265,16 @@ The generated OpenAPI specification is available at:
 http://localhost:8080/v3/api-docs
 ```
 
+## API authentication
+
+All `/api/**` endpoints require `Authorization: Bearer <operator-token>`. Swagger UI and the OpenAPI document remain available locally; use the Authorize button to enter the token. For a PowerShell request:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/api/accounts -Headers @{ Authorization = "Bearer $env:MIDAS_API_TOKEN" }
+```
+
+Missing or incorrect credentials return HTTP 401. The API is stateless and accepts bearer headers only, not cookie or HTTP Basic authentication. The application, PostgreSQL and Kafka host ports bind to loopback for local use. The token grants operator access to all accounts; it is not a customer identity or account-ownership control. Do not deploy this demonstration publicly or use real financial data.
+
 ## Example Transfer
 
 Create two accounts and then transfer money:
@@ -295,7 +306,7 @@ Recipient after transfer    ₹5500
 
 Opening balances must be non-negative. Deposits, withdrawals and transfers must be strictly positive. All input amounts accept up to 16 integer digits and two decimal places; excess precision is rejected rather than rounded. The service validates these rules independently of HTTP request validation.
 
-This is a local learning backend; it does not yet enforce authenticated account ownership or API request idempotency. Do not expose it publicly or use real financial data.
+This is a local learning backend; it requires an operator token but does not yet enforce customer account ownership or API request idempotency. Do not expose it publicly or use real financial data.
 
 ## Testing
 

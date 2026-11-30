@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
 
     ports:
-      - "55432:5432"
+      - "127.0.0.1:55432:5432"
 
     volumes:
       - midas-postgres-data:/var/lib/postgresql
@@ -22,7 +22,7 @@ services:
     container_name: midas-kafka
 
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
 
     environment:
       KAFKA_NODE_ID: 1
