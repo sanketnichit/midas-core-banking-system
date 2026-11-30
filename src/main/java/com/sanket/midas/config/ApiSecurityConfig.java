@@ -1,6 +1,7 @@
 package com.sanket.midas.config;
 
 import com.sanket.midas.service.CustomerCredentials;
+import com.sanket.midas.openbanking.ConsentService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,8 +31,8 @@ public class ApiSecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(
             HttpSecurity http,
-            @Value("${midas.security.operator-token}") String token, CustomerCredentials credentials) throws Exception {
-        if (!token.matches("[A-Za-z0-9._~-]{32,128}") || token.startsWith("mc_")) {
+            @Value("${midas.security.operator-token}") String token, CustomerCredentials credentials, ConsentService consents) throws Exception {
+        if (!token.matches("[A-Za-z0-9._~-]{32,128}") || token.startsWith("mc_") || token.startsWith("ob_")) {
             throw new IllegalStateException(
                     "Set MIDAS_API_TOKEN to a random URL-safe token of 32–128 characters");
         }
@@ -54,17 +55,20 @@ public class ApiSecurityConfig {
                         .requestMatchers("/dashboard.html", "/dashboard.css", "/dashboard.js").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/customer/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/open-banking/**").hasRole("THIRD_PARTY")
                         .requestMatchers("/api/**", "/actuator/**").hasRole("OPERATOR")
                         .anyRequest().denyAll())
-                .addFilterBefore(new OperatorTokenFilter(token, credentials), AnonymousAuthenticationFilter.class)
+                .addFilterBefore(new OperatorTokenFilter(token, credentials, consents), AnonymousAuthenticationFilter.class)
                 .build();
     }
 
     private static final class OperatorTokenFilter extends OncePerRequestFilter {
         private final byte[] expected;
         private final CustomerCredentials credentials;
+        private final ConsentService consents;
 
-        private OperatorTokenFilter(String token, CustomerCredentials credentials) {
+        private OperatorTokenFilter(String token, CustomerCredentials credentials, ConsentService consents) {
+            this.consents = consents;
             this.credentials = credentials;
             expected = token.getBytes(StandardCharsets.UTF_8);
         }
@@ -81,7 +85,15 @@ public class ApiSecurityConfig {
                         "operator", null, List.of(new SimpleGrantedAuthority("ROLE_OPERATOR"))));
                 SecurityContextHolder.setContext(context);
             } else if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
-                credentials.authenticate(header.substring(7)).ifPresent(accountId -> {
+                String bearer = header.substring(7);
+                if (bearer.startsWith("ob_")) {
+                    consents.authenticate(bearer).ifPresent(id -> {
+                        SecurityContext context = SecurityContextHolder.createEmptyContext();
+                        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                                id, null, List.of(new SimpleGrantedAuthority("ROLE_THIRD_PARTY"))));
+                        SecurityContextHolder.setContext(context);
+                    });
+                } else credentials.authenticate(bearer).ifPresent(accountId -> {
                     SecurityContext context = SecurityContextHolder.createEmptyContext();
                     context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                             accountId, null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));

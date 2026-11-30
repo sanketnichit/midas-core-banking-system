@@ -2,6 +2,10 @@
 
 ## 1.1.0 (development)
 
+- Customer-owned, expiring scoped consent for delegated account reads and one-time payment initiation.
+- Optional profile deletion, consent revocation and privacy audit records.
+- Document measured preliminary polling-versus-CDC results.
+
 - Separate EUR payment simulation with local payee verification, IBAN validation, replay-safe settlement and restricted XML handling.
 - Retry transient connector status initialization responses in the CDC experiment.
 

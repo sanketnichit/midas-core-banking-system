@@ -521,3 +521,7 @@ The common metric is the interval between database-assigned outbox insertion and
 ## European payment research sandbox
 
 The operator-only EUR module adds separate EUR accounts, IT/DE IBAN checks, local name verification, UUID-keyed internal settlement, append-only accounting and a restricted XML message profile. It is not connected to real banks or certified against ISO 20022 or SEPA. See [EUR payment lab](docs/research/euro-payment-lab.md).
+
+## Delegated access and selective privacy erasure
+
+The local Open Banking research module provides customer-issued, short-lived account-read or single-payment consent, scoped third-party bearer credentials, revocation, optional-profile deletion and minimal audit evidence. It does not implement OAuth/FAPI or certified regulatory compliance. See [consent and privacy lab](docs/research/open-banking-privacy-lab.md) and [preliminary relay results](docs/research/preliminary-relay-results.md).
