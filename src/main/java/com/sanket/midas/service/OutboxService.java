@@ -38,6 +38,8 @@ public class OutboxService {
                             LocalDateTime.now()
                     );
 
+            String correlation = org.slf4j.MDC.get("correlationId");
+            outboxEvent.assignCorrelationId(correlation == null ? java.util.UUID.randomUUID().toString() : correlation);
             return outboxEventRepository.save(outboxEvent);
 
         } catch (JacksonException exception) {

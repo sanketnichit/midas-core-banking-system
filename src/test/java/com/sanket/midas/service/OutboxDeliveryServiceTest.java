@@ -24,7 +24,7 @@ class OutboxDeliveryServiceTest {
     void recordsFailureAndClearsRetryStateAfterAcknowledgement() {
         var event = new OutboxEvent(1L, "TRANSFER", "1", "{}", LocalDateTime.now());
         when(repository.lockNextReady(any())).thenReturn(Optional.of(event));
-        when(kafka.send("banking-events", "1", "{}"))
+        when(kafka.send(org.mockito.ArgumentMatchers.<org.apache.kafka.clients.producer.ProducerRecord<String, String>>any()))
                 .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("offline")))
                 .thenReturn(CompletableFuture.<SendResult<String, String>>completedFuture(null));
         assertTrue(delivery.publishNext());

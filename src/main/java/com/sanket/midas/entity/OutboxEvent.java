@@ -40,6 +40,12 @@ public class OutboxEvent {
 
     private LocalDateTime publishedAt;
 
+    @Column(length = 36)
+    private String correlationId;
+
+    public String getCorrelationId() { return correlationId; }
+    public void assignCorrelationId(String id) { correlationId = id; }
+
     private Integer publishAttempts;
     private LocalDateTime nextAttemptAt;
     private String lastError;

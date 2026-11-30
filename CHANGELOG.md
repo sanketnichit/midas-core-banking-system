@@ -2,6 +2,9 @@
 
 ## 1.1.0 (development)
 
+- HTTP-to-outbox-to-Kafka correlation and durable consumer receipts with operator delivery inspection.
+- Polling latency experiment, PostgreSQL stop/restart drill and a controlled CDC comparison protocol.
+
 - Full principal reversals with immutable original journal postings and a unique original transaction link.
 - Seeded independent balance-model tests and a real Kafka stop/restart recovery experiment.
 

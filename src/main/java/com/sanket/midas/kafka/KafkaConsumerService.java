@@ -17,16 +17,19 @@ public class KafkaConsumerService {
     private final IncentiveService incentiveService;
     private final JsonMapper jsonMapper;
     private final BankTransactionRepository transactions;
+    private final com.sanket.midas.service.EventReceiptService receipts;
 
     public KafkaConsumerService(IncentiveService incentiveService, JsonMapper jsonMapper,
-                                BankTransactionRepository transactions) {
+                                BankTransactionRepository transactions, com.sanket.midas.service.EventReceiptService receipts) {
         this.incentiveService = incentiveService;
         this.jsonMapper = jsonMapper;
         this.transactions = transactions;
+        this.receipts = receipts;
     }
 
     @KafkaListener(topics = "banking-events", groupId = "midas-banking-consumer")
-    public void consumeEvent(String message) {
+    public void consumeEvent(String message,
+            @org.springframework.messaging.handler.annotation.Header(name = "X-Correlation-Id", required = false) byte[] header) {
         if (message == null) throw new InvalidBankingEventException("Missing event payload");
 
         BankingEvent event;
@@ -50,6 +53,14 @@ public class KafkaConsumerService {
             throw new InvalidBankingEventException("Event does not match stored transaction");
         }
         log.debug("Processing banking transaction {}", event.transactionId());
-        incentiveService.processEvent(event);
+        String correlation = header == null ? null : new String(header, java.nio.charset.StandardCharsets.UTF_8);
+        if (correlation != null && !correlation.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+            correlation = null;
+        }
+        try (var ignored = org.slf4j.MDC.putCloseable("correlationId", correlation == null ? "-" : correlation)) {
+            incentiveService.processEvent(event);
+            receipts.record(event.transactionId(), correlation);
+            log.info("Processed banking transaction {}", event.transactionId());
+        }
     }
 }

@@ -71,7 +71,9 @@ jobs:
           python3 scripts/browser_check.py
           python3 scripts/benchmark_writes.py --requests 40 --workers 4 > target/write-benchmark.json
           cat target/write-benchmark.json
+          python3 scripts/outbox_latency_experiment.py
           python3 scripts/kafka_recovery_experiment.py --confirm-disposable-stack
+          python3 scripts/postgres_recovery_experiment.py --confirm-disposable-stack
 
       - name: Verify full Docker deployment
         run: |
@@ -90,6 +92,8 @@ jobs:
             target/benchmark.json
             target/write-benchmark.json
             target/kafka-recovery.json
+            target/postgres-recovery.json
+            target/outbox-latency.json
             target/screenshots/
           if-no-files-found: ignore
 

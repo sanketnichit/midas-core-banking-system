@@ -40,3 +40,5 @@ This project does not model multi-currency settlement, regulated banking, custom
 System reconciliation counts per-account mismatches, uninitialized accounts and orphan customer ledger codes from a consistent snapshot. A net-zero journal does not establish completeness on its own.
 
 A reversal links to exactly one original transaction and reverses its journal posting under the same ordered account locks. The original record remains unchanged; the database enforces uniqueness of the reversal link. Reward clawback and partial reversal are outside this demonstration.
+
+HTTP-to-Kafka correlation uses server-generated UUIDs stored on outbox rows and propagated as Kafka headers. A first-success event receipt is inserted after consumer work; if the process crashes between the reward commit and receipt insertion, redelivery is safe because reward processing is deduplicated. This is not an atomic distributed trace or a count of all delivery attempts.

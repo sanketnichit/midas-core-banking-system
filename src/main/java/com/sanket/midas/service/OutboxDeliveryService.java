@@ -28,7 +28,12 @@ public class OutboxDeliveryService {
         if (next.isEmpty()) return false;
         OutboxEvent event = next.get();
         try {
-            kafka.send("banking-events", event.getAggregateId(), event.getPayload())
+            var record = new org.apache.kafka.clients.producer.ProducerRecord<>(
+                    "banking-events", event.getAggregateId(), event.getPayload());
+            if (event.getCorrelationId() != null) {
+                record.headers().add("X-Correlation-Id", event.getCorrelationId().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            kafka.send(record)
                     .get(15, TimeUnit.SECONDS);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
@@ -39,7 +44,7 @@ public class OutboxDeliveryService {
             return true;
         }
         event.markPublished();
-        log.info("Published outbox transaction {}", event.getTransactionId());
+        log.info("Published outbox transaction {} correlationId={}", event.getTransactionId(), event.getCorrelationId());
         return true;
     }
 
