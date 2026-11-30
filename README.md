@@ -4,6 +4,10 @@ An event-driven banking backend built with **Spring Boot, PostgreSQL, Apache Kaf
 
 This project is an **independent implementation inspired by concepts explored in the JPMorgan Chase Midas Core Forage simulation**. The codebase, architecture, business logic, and persistence model were implemented separately as a portfolio project.
 
+[Stable release v1.1.0](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0) · [Verified results](docs/research/release-1.1-results.md) · [Technical report](docs/research/technical-report.md) · [Portfolio brief](docs/portfolio-brief.md)
+
+**Release evidence:** 83 passing automated tests; 24 comparative runs and 576 validated measured transfers. See the linked results for configuration, measurements and limitations.
+
 ## Overview
 
 Midas Core Banking System provides a small but realistic banking backend that supports account management, deposits, withdrawals, transfers, transaction history, and asynchronous transfer rewards.
@@ -492,7 +496,7 @@ A live CI smoke check starts the packaged application, creates synthetic account
 
 The CI verification artifact includes browser screenshots captured against synthetic data when the browser checks complete successfully. See the Actions run associated with the release for the measured evidence.
 
-## Concurrency and system reconciliation (1.1 development)
+## Concurrency and system reconciliation
 
 The public account service remains a transactional facade over account lifecycle, cash operations, transfer orchestration, idempotency and shared transaction recording. All balance-changing paths acquire PostgreSQL account row locks; transfers take both locks in ascending ID order. Optimistic version checks remain as a secondary safeguard. A keyed operation acquires its advisory key lock before account locks.
 
@@ -500,23 +504,23 @@ Operator-only `GET /api/ledger/reconciliation` returns global journal totals, co
 
 For a controlled synthetic write-contention check against a local running instance, set MIDAS_API_TOKEN and run `python scripts/benchmark_writes.py --requests 40 --workers 4`. The script creates two accounts, submits opposing ten-paise transfers with unique keys, checks their balances and reconciliation, and emits observed throughput and latency. It changes synthetic data; never run it against real accounts. CI records the result separately from the read benchmark.
 
-## Compensating reversals and resilience (development)
+## Compensating reversals and resilience
 
 Operator-only `POST /api/operator/transactions/{id}/reversal` performs a full principal reversal of a completed deposit, withdrawal or transfer that has an original journal entry. It appends a linked REVERSAL transaction, flips the original journal sides and publishes an outbox event. The original record remains completed and unchanged. Retrying the same original ID returns the existing reversal. Insufficient funds prevent reversal without overdrawing; older transactions without an original journal posting are rejected. Reversals are not themselves reversible. Transfer rewards remain independent of principal reversals; this is an explicit demo policy, not a chargeback or settlement rule.
 
 Three fixed seeds exercise randomized operations, retries and reversals against a separate integer-cent balance model. The existing concurrency integration tests cover simultaneous writes separately. The Kafka recovery experiment stops the disposable CI broker, commits and retries a keyed synthetic transfer, verifies failed outbox delivery, restarts Kafka, then checks publication, reward and reconciled balances. It records observed recovery time, not a general RPO/RTO guarantee or DORA certification. Never run this experiment against shared or production infrastructure.
 
-## Event correlation and recovery experiments (development)
+## Event correlation and recovery experiments
 
 Each HTTP request receives a server-generated X-Correlation-Id. Newly created outbox records persist the originating request ID, and the publisher sends it in a Kafka header. The consumer logs the ID and records a durable first-success receipt after processing. Retries of an existing transaction do not replace its original correlation ID. Operator-only `GET /api/operator/operations/transactions/{id}/delivery` exposes the originating and received identifiers, publication and receipt timestamps, failed attempts and observed insertion-to-publication latency. Older rows may have missing metadata. This is application-level correlation, not a full OpenTelemetry distributed tracing installation.
 
-`scripts/outbox_latency_experiment.py` verifies correlation and reports a 12-event polling baseline. `scripts/postgres_recovery_experiment.py --confirm-disposable-stack` stops and restarts the disposable database, then verifies a keyed retry and reconciliation. Never run either mutation experiment on real banking data, and never stop shared infrastructure. The research comparison protocol is in [docs/research/outbox-comparison-protocol.md](docs/research/outbox-comparison-protocol.md); The optional CDC research profile is described below.
+`scripts/outbox_latency_experiment.py` verifies correlation and reports a 12-event polling baseline. `scripts/postgres_recovery_experiment.py --confirm-disposable-stack` stops and restarts the disposable database, then verifies a keyed retry and reconciliation. Never run either mutation experiment on real banking data, and never stop shared infrastructure. The research comparison protocol is in [docs/research/outbox-comparison-protocol.md](docs/research/outbox-comparison-protocol.md); the optional CDC research profile is described below.
 
 ## CDC relay research profile
 
 Default Midas uses polling. An isolated research stack can instead set MIDAS_OUTBOX_RELAY=cdc to disable the scheduled publisher and use Debezium PostgreSQL change capture. The dedicated [relay research workflow](.github/workflows/relay-research.yml) runs both modes sequentially on fresh disposable databases and preserves raw JSON, application logs and a summary. Never switch a populated deployment to CDC with this script: it deliberately requires an empty outbox, and the connector starts without a data snapshot.
 
-The common metric is the interval between database-assigned outbox insertion and durable consumer receipt timestamps. CDC does not populate the polling publisher's published_at field. Results include three repeats at each of two concurrency levels, with 12 transfers per repeat and approximate database counters. No comparative performance result is asserted before the workflow completes. See the [protocol](docs/research/outbox-comparison-protocol.md) for scope and limitations.
+The common metric is the interval between database-assigned outbox insertion and durable consumer receipt timestamps. CDC does not populate the polling publisher's published_at field. The stable release includes two counterbalanced order blocks, three repeats at each of two concurrency levels, 24 transfers per repeat and approximate database counters. Both blocks passed evidence verification; see the released results. See the [protocol](docs/research/outbox-comparison-protocol.md) for scope and limitations.
 
 ## European payment research sandbox
 
@@ -526,8 +530,6 @@ The operator-only EUR module adds separate EUR accounts, IT/DE IBAN checks, loca
 
 The local Open Banking research module provides customer-issued, short-lived account-read or single-payment consent, scoped third-party bearer credentials, revocation, optional-profile deletion and minimal audit evidence. It does not implement OAuth/FAPI or certified regulatory compliance. See [consent and privacy lab](docs/research/open-banking-privacy-lab.md) and [preliminary relay results](docs/research/preliminary-relay-results.md).
 
-## 1.1 release candidate and research evidence
+## Stable 1.1 release and research evidence
 
-See the [consolidated technical report](docs/research/technical-report.md) and [release checklist](docs/release-1.1-checklist.md). The candidate adds a bundled local credit-transfer XSD and counterbalanced relay experiments (24 transfers per run). Candidate CI retains the executable; research CI retains raw observations and hash manifests. Stable v1.0.0 is unchanged until the next release is verified.
-
-The 1.1.0 versioned build is prepared. Stable release publication is gated on same-commit application CI and both counterbalanced research blocks. The release bundles the verified executable, raw comparative JSON, a summary and SHA-256 checksums; check the Releases page for actual publication status.
+[Download v1.1.0](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0). The executable JAR, raw comparison evidence and SHA-256 checksums were published after same-commit application and research verification. The [release results](docs/research/release-1.1-results.md), [technical report](docs/research/technical-report.md), and [portfolio brief](docs/portfolio-brief.md) summarize the evidence. The published tag remains the reproducible code baseline; subsequent documentation changes do not change the released binary.

@@ -1,5 +1,7 @@
 # Verification evidence
 
+For the final v1.1.0 release (83 passing tests, 576 measured transfers, recovery observations), see [verified release results](research/release-1.1-results.md). The earlier baseline below is retained for provenance.
+
 ## Measured baseline — 30 November 2026
 
 Source: [GitHub Actions run 46402417177](https://github.com/sanketnichit/midas-core-banking-system/actions/runs/46402417177), commit `18f71a6f5433b566de7a20c9688224b700b3cdc7`.

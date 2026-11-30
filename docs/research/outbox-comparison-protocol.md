@@ -1,6 +1,6 @@
 # Outbox relay comparison — experiment protocol
 
-Status: both relay configurations and the matched comparison workflow are implemented; execution and result verification are pending.
+Status: both relay configurations and the counterbalanced v1.1.0 comparison passed verification. See [release results](release-1.1-results.md).
 
 ## Question
 
@@ -31,7 +31,7 @@ A separate optional Compose profile must provide PostgreSQL logical replication,
 
 ## Limitations
 
-This is a local distributed-systems research design, not a regulatory compliance assessment. No CDC results, speedup, or production recovery guarantees have been established.
+This is a local distributed-systems research design, not a regulatory compliance assessment. Local CDC latency observations have been measured; no universal speedup or production recovery guarantees have been established.
 
 ## Matched preliminary experiment
 
@@ -41,6 +41,6 @@ CDC is a research-only alternative: the connector uses pgoutput, an insert-only 
 
 Connector references: [Debezium PostgreSQL 3.4](https://debezium.io/documentation/reference/3.4/connectors/postgresql.html) and [outbox router](https://debezium.io/documentation/reference/3.4/transformations/outbox-event-router.html).
 
-## Revised candidate experiment
+## Revised release experiment
 
-The candidate workflow runs polling-first and CDC-first blocks on separate hosted runners, with matched fresh volumes and the same packaged app within each block. Each run uses 24 transfers, with three repeats at each of two concurrency levels. The two blocks yield 576 measured transfers if complete. This reduces fixed-order dependence without eliminating runner variation. A verifier checks run counts, sample uniqueness, raw percentile calculations, financial checks and commit/order provenance, then hashes the evidence. Results are pending execution; the preliminary 144-transfer results remain a separate completed experiment.
+The release workflow runs polling-first and CDC-first blocks on separate hosted runners, with matched fresh volumes and the same packaged app within each block. Each run uses 24 transfers, with three repeats at each of two concurrency levels. The two blocks yield 576 measured transfers. This reduces fixed-order dependence without eliminating runner variation. A verifier checks run counts, sample uniqueness, raw percentile calculations, financial checks and commit/order provenance, then hashes the evidence. Both blocks completed successfully; the preliminary 144-transfer results remain a separate completed experiment.

@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.1.0 (publication gated on verification)
+## 1.1.0 — 2026-11-30
+
+[Published release](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0) · [Verified results](docs/research/release-1.1-results.md)
 
 - Bundled local XML schema with additional validation and regression checks.
 - Serialize optional profile changes, consent issuance and erasure per customer.
