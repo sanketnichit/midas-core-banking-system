@@ -48,8 +48,10 @@ public class ApiSecurityConfig {
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
                     response.setHeader("WWW-Authenticate", "Bearer");
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                }))
+                }).accessDeniedHandler((request, response, exception) ->
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN)))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/dashboard.html", "/dashboard.css", "/dashboard.js").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/customer/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/**", "/actuator/**").hasRole("OPERATOR")

@@ -55,6 +55,25 @@ jobs:
           chmod +x mvnw
           ./mvnw -B clean test
 
+      - name: Package and smoke test
+        run: |
+          ./mvnw -B package -DskipTests
+          export MIDAS_API_TOKEN="$(openssl rand -hex 32)"
+          java -jar target/midas-core-0.0.1-SNAPSHOT.jar > target/smoke-server.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
+          python3 scripts/smoke_test.py
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: midas-verification
+          path: |
+            target/surefire-reports/
+            target/smoke-server.log
+            target/benchmark.json
+          if-no-files-found: ignore
+
       - name: Stop infrastructure
         if: always()
         run: docker compose down

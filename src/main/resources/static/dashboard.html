@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Midas | Banking console</title><link rel="stylesheet" href="/dashboard.css"><script src="/dashboard.js" defer></script>
+</head>
+<body><main>
+<header><div><p class="eyebrow">MIDAS / LOCAL BANKING LAB</p><h1>Banking console</h1><p>Account operations, transaction records and reconciliation.</p></div><span id="session" class="pill">Disconnected</span></header>
+<section id="login"><h2>Connect to Midas</h2><form id="connect"><label>Role<select id="role"><option value="operator">Operator</option><option value="customer">Customer</option></select></label><label>Bearer token<input id="token" type="password" autocomplete="off" required></label><button>Connect</button></form></section>
+<p id="notice" role="status" aria-live="polite"></p>
+<section id="workspace" hidden>
+<div class="toolbar"><button id="refresh">Refresh data</button><button id="logout" class="secondary">Disconnect</button></div>
+<div id="operator-tools" hidden>
+<section><h2>Account lookup</h2><form id="lookup"><label>Account ID<input id="lookup-id" inputmode="numeric" required pattern="[1-9][0-9]*"></label><button>Load account</button></form></section>
+<section><h2>Create synthetic account</h2><form id="create"><label>Name<input id="name" required></label><label>Email<input id="email" type="email" required></label><label>Opening balance (INR)<input id="opening" value="0.00" required pattern="[0-9]+(\.[0-9]{1,2})?"></label><button>Create account</button></form></section>
+<section><h2>Operations</h2><div class="tiles"><div><span>Pending events</span><strong id="pending">—</strong></div><div><span>Pending with failures</span><strong id="failed">—</strong></div><div><span>Service health</span><strong id="health">—</strong></div></div></section>
+<section id="credential-panel" hidden><h2>Customer credential</h2><p>Issue a 24-hour token for the selected account. Copy it now; it is displayed only once.</p><button id="issue">Issue token</button><pre id="issued"></pre><form id="revoke"><label>Credential UUID<input id="credential-id" required></label><button class="secondary">Revoke token</button></form></section>
+</div>
+<div id="account-panel" hidden>
+<section><h2 id="account-name">Account</h2><div class="tiles"><div><span>Account ID</span><strong id="account-id"></strong></div><div><span>Available balance (INR)</span><strong id="balance"></strong></div><div><span>Reconciliation</span><strong id="reconciliation">—</strong></div></div><p id="ledger-detail"></p></section>
+<section id="transfer-panel" hidden><h2>Transfer funds</h2><form id="transfer"><label>Recipient account ID<input id="recipient" required pattern="[1-9][0-9]*"></label><label>Amount (INR)<input id="amount" required pattern="[0-9]+(\.[0-9]{1,2})?"></label><label>Idempotency key<input id="key" required maxlength="128"></label><button>Submit transfer</button><button id="new-key" type="button" class="secondary">New key</button></form><p>Keep the same key and details when retrying a transfer. Generate a new key only for a new intended transfer.</p></section>
+<section><h2>Transaction history</h2><div class="scroll"><table><thead><tr><th>ID</th><th>Type</th><th>From</th><th>To</th><th>Amount (INR)</th><th>Status</th></tr></thead><tbody id="transactions"></tbody></table></div><div class="toolbar"><button id="prev" class="secondary">Previous</button><span id="page"></span><button id="next" class="secondary">Next</button></div></section>
+<section id="reward-panel" hidden><h2>Recent rewards</h2><div id="rewards"></div></section>
+</div></section>
+<footer>Local demonstration · synthetic data only · never enter real banking credentials.</footer>
+</main></body></html>

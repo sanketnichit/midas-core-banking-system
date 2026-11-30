@@ -459,3 +459,16 @@ python scripts/benchmark_reads.py --account-id 1 --requests 200 --workers 8
 ```
 
 Set MIDAS_API_TOKEN in the shell first. The benchmark uses only loopback HTTP and authenticated GET requests, reports observed success/failure counts, wall-clock throughput and p50/p95/p99 successful-request latency in JSON, and never moves money. It is a local smoke benchmark, not a production load test; numbers depend on your machine and dataset. No benchmark result is claimed until the script is actually run.
+
+## Local banking dashboard
+
+Open [http://127.0.0.1:8080/dashboard.html](http://127.0.0.1:8080/dashboard.html) after starting Midas. Select operator or customer mode and enter the corresponding bearer token. Tokens are kept only in page memory; signing out or reloading clears them. The dashboard uses live API data, not sample charts. Operator mode supports account lookup and creation, reconciliation, outbox status and credential issuance. Customer mode shows the authenticated account, rewards, paginated history and keyed transfers. The operator token remains privileged; do not expose the local demo publicly.
+
+Bounded transaction-history endpoints (zero-based page, size 1–100):
+
+- Operator: `GET /api/accounts/{id}/transactions/page?page=0&size=20`
+- Customer: `GET /api/customer/transactions/page?page=0&size=20`
+
+Responses contain items, page, size and hasNext. Results are sorted by timestamp and ID descending. Offset pagination can shift when new transactions arrive; older unbounded endpoints remain available for compatibility.
+
+A live CI smoke check starts the packaged application, creates synthetic accounts, tests credential isolation, performs a keyed transfer twice and executes the read benchmark. Benchmark output is attached to the workflow when available; it describes the CI environment, not production capacity.
