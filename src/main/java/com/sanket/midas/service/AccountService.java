@@ -3,6 +3,8 @@ package com.sanket.midas.service;
 import com.sanket.midas.entity.Account;
 import com.sanket.midas.entity.BankTransaction;
 import com.sanket.midas.exception.AccountNotFoundException;
+import com.sanket.midas.exception.AccountConflictException;
+import com.sanket.midas.exception.InvalidIdempotencyKeyException;
 import com.sanket.midas.exception.InsufficientBalanceException;
 import com.sanket.midas.validation.MoneyAmounts;
 import com.sanket.midas.exception.SelfTransferException;
@@ -199,6 +201,34 @@ public class AccountService {
             Long recipientAccountId,
             BigDecimal amount) {
 
+        return transferInternal(senderAccountId, recipientAccountId, amount, null);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public BankTransaction transfer(Long senderAccountId, Long recipientAccountId,
+                                    BigDecimal amount, String idempotencyKey) {
+        MoneyAmounts.requirePositive(amount);
+        if (idempotencyKey == null || !idempotencyKey.matches("[A-Za-z0-9._~-]{1,128}")) {
+            throw new InvalidIdempotencyKeyException("Idempotency-Key must contain 1–128 URL-safe characters");
+        }
+
+        // Serialize the same key across application instances until the transaction commits.
+        bankTransactionRepository.lockTransferKey(idempotencyKey);
+        var existing = bankTransactionRepository.findByIdempotencyKey(idempotencyKey);
+        if (existing.isPresent()) {
+            BankTransaction previous = existing.get();
+            if (!previous.getAccountId().equals(senderAccountId)
+                    || !previous.getRecipientAccountId().equals(recipientAccountId)
+                    || previous.getAmount().compareTo(amount) != 0) {
+                throw new AccountConflictException("Idempotency-Key already used with different transfer details");
+            }
+            return previous;
+        }
+        return transferInternal(senderAccountId, recipientAccountId, amount, idempotencyKey);
+    }
+
+    private BankTransaction transferInternal(Long senderAccountId, Long recipientAccountId,
+                                             BigDecimal amount, String idempotencyKey) {
         MoneyAmounts.requirePositive(amount);
 
         if (senderAccountId.equals(recipientAccountId)) {
@@ -262,6 +292,7 @@ public class AccountService {
                         transactionTime,
                         "Transfer between accounts"
                 );
+        transaction.assignIdempotencyKey(idempotencyKey);
 
         bankTransactionRepository.save(transaction);
 

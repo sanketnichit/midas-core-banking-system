@@ -36,6 +36,9 @@ public class BankTransaction {
 
     private String description;
 
+    @Column(name = "idempotency_key", unique = true, length = 128)
+    private String idempotencyKey;
+
     public BankTransaction() {
     }
 
@@ -87,6 +90,10 @@ public class BankTransaction {
 
     public String getDescription() {
         return description;
+    }
+
+    public void assignIdempotencyKey(String key) {
+        this.idempotencyKey = key;
     }
 
     public void setStatus(TransactionStatus status) {

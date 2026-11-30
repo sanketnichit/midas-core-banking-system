@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -85,8 +86,13 @@ public class AccountController {
     // Transfer money between accounts
     @PostMapping("/transfer")
     public BankTransaction transfer(
-            @RequestBody @Valid TransferRequest request) {
+            @RequestBody @Valid TransferRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
 
+        if (idempotencyKey != null) {
+            return accountService.transfer(request.getSenderAccountId(),
+                    request.getRecipientAccountId(), request.getAmount(), idempotencyKey);
+        }
         return accountService.transfer(
                 request.getSenderAccountId(),
                 request.getRecipientAccountId(),

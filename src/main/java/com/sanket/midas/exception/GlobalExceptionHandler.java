@@ -66,6 +66,13 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST.value(), exception.getMessage(), Map.of()));
     }
 
+    @ExceptionHandler(InvalidIdempotencyKeyException.class)
+    public ResponseEntity<ValidationErrorResponse> handleInvalidIdempotencyKey(
+            InvalidIdempotencyKeyException exception) {
+        return ResponseEntity.badRequest().body(new ValidationErrorResponse(
+                HttpStatus.BAD_REQUEST.value(), exception.getMessage(), Map.of()));
+    }
+
     // Handles insufficient balance
     @ExceptionHandler(InsufficientBalanceException.class)
     public ResponseEntity<ValidationErrorResponse> handleInsufficientBalance(

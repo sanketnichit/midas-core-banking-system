@@ -302,11 +302,31 @@ Transfer                    +₹500
 Recipient after transfer    ₹5500
 ```
 
+## Safe transfer retries
+
+Send an `Idempotency-Key` header with a unique value for each intended transfer. Reuse that exact key and the same sender, recipient and amount when retrying after a timeout.
+
+- A successful retry returns the original transfer record without moving money or publishing a second event.
+- Reusing a key for different transfer details returns HTTP 409.
+- Invalid keys return HTTP 400. Keys accept 1–128 URL-safe characters.
+- PostgreSQL transaction-scoped advisory locks serialize requests with the same key, and a unique database constraint protects the stored key.
+- Failed transactions roll back and do not consume the key.
+- The key is currently optional for backward compatibility. Requests without it are not deduplicated. Deposits and withdrawals are not yet covered.
+
+Example PowerShell request (reuse the generated key for retries):
+
+```powershell
+$key = [guid]::NewGuid().ToString("N")
+$headers = @{ Authorization = "Bearer $env:MIDAS_API_TOKEN"; "Idempotency-Key" = $key }
+$body = '{"senderAccountId":1,"recipientAccountId":2,"amount":500.00}'
+Invoke-RestMethod http://localhost:8080/api/accounts/transfer -Method Post -Headers $headers -ContentType "application/json" -Body $body
+```
+
 ## Monetary Input Rules
 
 Opening balances must be non-negative. Deposits, withdrawals and transfers must be strictly positive. All input amounts accept up to 16 integer digits and two decimal places; excess precision is rejected rather than rounded. The service validates these rules independently of HTTP request validation.
 
-This is a local learning backend; it requires an operator token but does not yet enforce customer account ownership or API request idempotency. Do not expose it publicly or use real financial data.
+This is a local learning backend; it requires an operator token but does not yet enforce customer account ownership or idempotency for all money operations. Do not expose it publicly or use real financial data.
 
 ## Testing
 
