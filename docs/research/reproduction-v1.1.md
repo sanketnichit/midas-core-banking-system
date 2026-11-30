@@ -12,4 +12,4 @@ The [application run](https://github.com/sanketnichit/midas-core-banking-system/
 
 ## Publication
 
-The manuscript is a preprint draft. Confirm author details, contributions and rights before depositing it. The repository has no explicit license at the release commit. Do not assume permission to redistribute software or third-party components under a new license. No Zenodo DOI is asserted. A paper deposit can be prepared separately from software redistribution.
+The manuscript is a preprint draft. Confirm author details, contributions and rights before depositing it. The later [licensing notice](../../LICENSING.md) covers the author's original material in the unchanged release snapshot. The archive includes the MIT, CC BY 4.0 and Apache Maven Wrapper notices. Third-party rights remain unchanged. The reserved Zenodo DOI is not registered until the deposit is published.

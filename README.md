@@ -131,3 +131,7 @@ Read the [full results](docs/research/release-1.1-results.md), [experiment setup
 - [Changes](CHANGELOG.md)
 
 Midas is a local learning project. Use made-up accounts and amounts only. It is not connected to real banks or certified against SEPA, ISO 20022, FAPI or GDPR. The experimental CDC setup needs a fresh disposable database; do not switch a populated polling deployment to CDC.
+
+## License
+
+Original software: [MIT](LICENSE). Original research text and experimental data: [CC BY 4.0](LICENSES/CC-BY-4.0.txt). The Maven Wrapper retains its Apache license. See [licensing details](LICENSING.md).

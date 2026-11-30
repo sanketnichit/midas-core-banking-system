@@ -8,6 +8,9 @@ on:
       - 'docs/research/preprint.md'
       - 'docs/research/reproduction-v1.1.md'
       - 'research/release-1.1-summary.csv'
+      - 'LICENSE'
+      - 'LICENSING.md'
+      - 'LICENSES/**'
 permissions:
   contents: read
 jobs:
@@ -43,7 +46,10 @@ jobs:
                       assert hashlib.sha256(z.read(order + '/' + name)).hexdigest() == m['sha256'][name]
           PY
           cp ../docs/research/preprint.md ../docs/research/reproduction-v1.1.md ../research/release-1.1-summary.csv .
-          sha256sum * > PACKAGE_SHA256SUMS
+          cp ../LICENSE ../LICENSING.md .
+          cp -r ../LICENSES .
+          # Include notices alongside the exact, unchanged source and evidence ZIPs.
+          find . -type f ! -name PACKAGE_SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > PACKAGE_SHA256SUMS
           cd ..
           zip -q -r midas-v1.1-reproduction.zip bundle
           sha256sum midas-v1.1-reproduction.zip > midas-v1.1-reproduction.zip.sha256
