@@ -1,46 +1,50 @@
-# Midas Core architecture
+# Architecture
 
-Midas is an independent local portfolio implementation inspired by a virtual banking engineering exercise. It models INR account operations and asynchronous transfer incentives using synthetic data.
+Midas uses PostgreSQL for account balances and accounting records, and Kafka for asynchronous rewards. The INR and EUR simulations keep their balances and journals separate.
 
 ```mermaid
 flowchart TD
-    B[Browser console or API client] --> S[Stateless bearer authentication]
+    B[Browser or API client] --> S[Bearer token check]
     S --> O[Operator API]
-    S --> C[Account-scoped customer API]
+    S --> C[Customer API]
     O --> A[Account service]
     C --> A
     A --> P[(PostgreSQL)]
-    P --> J[Balanced journal and reconciliation]
-    P --> U[Transactional outbox]
+    P --> J[Journal and reconciliation]
+    P --> U[Outbox]
     U --> K[Kafka banking-events]
-    K --> V[Validate stored transaction]
+    K --> V[Validate transaction]
     V --> R[Reward service]
     R --> P
-    K --> D[Dead-letter topic after failure]
+    K --> D[Dead-letter topic]
 ```
 
-## Transaction boundaries
+## Money operations
 
-Account balance, transaction record, journal entry and outbox record commit together. A keyed request obtains a transaction-scoped PostgreSQL advisory lock and checks the unique stored key before mutating balances. Different operation types, accounts or amounts using the same key conflict. The AccountService facade delegates to AccountLifecycleService, CashOperationService, TransferOrchestrator, IdempotencyGuard and TransactionRecorder. Monetary writes and rewards acquire pessimistic account locks; transfers take both rows in ascending ID order. Optimistic versions remain a secondary safeguard. Lock timeouts and other transient failures may still require retry with the same key.
+AccountService delegates to separate services for account creation, cash operations and transfers. The balance update, transaction, journal and outbox event commit together.
 
-Outbox workers acquire one row at a time using SKIP LOCKED and persist retry state. A send acknowledged before a process crash can be delivered again; the consumer validates against the persisted transaction and the reward transaction ID is unique. This is at-least-once delivery, not distributed exactly-once semantics.
+A request with an idempotency key locks that key before touching account rows. If the same key was already used, the service checks the original operation and amount. Transfers lock both accounts in ascending ID order. JPA version checks provide another safeguard against conflicting writes.
 
-## Ledger
+## Journal
 
-Customer balances represent bank liabilities. Each journal record contains two distinct accounts and a common amount. Reconciliation compares credits minus debits with the stored balance within one database snapshot. Legacy balances are explicitly marked rather than reconstructed from incomplete history.
+Customer balances are bank liabilities. Each journal entry has one amount and two distinct accounts. Reconciliation compares credits minus debits with the saved account balance. A legacy account gets an explicit opening baseline instead of a reconstructed history.
 
-## Local deployment
+System reconciliation also checks mismatched accounts, missing baselines and orphan customer codes. A balanced journal does not prove that every business event was recorded.
 
-Docker Compose supplies PostgreSQL and Kafka, with optional app packaging. Flyway migrations create and validate the schema. The browser serves static assets from the same origin. Host ports bind to loopback; the app container runs as a non-root user.
+A reversal adds a new transaction and flips the original debit and credit. The original record stays unchanged. The database permits only one reversal per original transaction. Partial reversals and reward clawbacks are not supported.
 
-## Limits
+## Kafka delivery
 
-This project does not model multi-currency settlement, regulated banking, customer KYC, external payment rails or production HA. See [security model](../SECURITY.md).
+The polling publisher locks one ready outbox row at a time using SKIP LOCKED. It records retry state if publishing fails. If the process crashes after Kafka acknowledges a message but before PostgreSQL commits, the message may be delivered again.
 
-System reconciliation counts per-account mismatches, uninitialized accounts and orphan customer ledger codes from a consistent snapshot. A net-zero journal does not establish completeness on its own.
+The consumer checks the event against the original transaction. A unique transaction ID prevents duplicate rewards. Delivery is at least once, not exactly once.
 
-A reversal links to exactly one original transaction and reverses its journal posting under the same ordered account locks. The original record remains unchanged; the database enforces uniqueness of the reversal link. Reward clawback and partial reversal are outside this demonstration.
+A request ID is saved in the outbox and passed in a Kafka header. The consumer records a receipt after processing. A crash between crediting a reward and recording the receipt can cause redelivery; the reward check still applies. These IDs are not full distributed traces.
 
-HTTP-to-Kafka correlation uses server-generated UUIDs stored on outbox rows and propagated as Kafka headers. A first-success event receipt is inserted after consumer work; if the process crashes between the reward commit and receipt insertion, redelivery is safe because reward processing is deduplicated. This is not an atomic distributed trace or a count of all delivery attempts.
+The optional CDC mode turns off the polling publisher. Debezium reads new outbox rows from PostgreSQL's transaction log and sends them to the same Kafka topic. Both modes use the same consumer receipt; CDC does not fill the polling acknowledgement field. Use fresh research databases for CDC.
 
-The optional CDC research mode disables the scheduled polling relay, reads inserts through a PostgreSQL logical replication publication and routes them via Debezium to the existing Kafka topic. The consumer receipt is shared across both modes; CDC does not mark a polling acknowledgement. Fresh isolated stacks are required for the current comparison.
+## Local setup and limits
+
+Docker Compose starts PostgreSQL and Kafka and can run the application as a non-root user. Flyway manages database changes. HTTP and infrastructure ports are bound to loopback.
+
+The EUR module simulates local transfers only. There is no FX conversion, real interbank clearing, KYC or high-availability setup. See [security](../SECURITY.md) and [API guide](banking-api.md).

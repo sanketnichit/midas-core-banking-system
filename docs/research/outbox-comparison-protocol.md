@@ -19,15 +19,15 @@ Use the same database schema, Kafka broker, hardware/runner, message payload, sy
 - Database CPU/query activity and replication slot lag (for CDC), with measurement methods recorded.
 - Controlled broker interruption and recovery, using the same outage duration and recovery criteria.
 
-Do not compare the polling-only acknowledgement metric directly with a CDC timestamp of different semantics. Use equivalent common measurements for the comparison.
+Compare the same timing measurement for both relays. A polling acknowledgement is not the same as a CDC receipt.
 
 ## Current instrumentation
 
 Run the existing write benchmark and scripts/outbox_latency_experiment.py against the disposable local stack. The latter submits 12 keyed ten-paise transfers, verifies HTTP-to-outbox-to-consumer correlation and emits raw per-event latency records. Earlier rows may lack correlation or receipts; do not include them in this experiment. The 12-event run is a CI smoke experiment, not statistically robust performance evidence.
 
-## CDC implementation acceptance criteria
+## CDC requirements
 
-A separate optional Compose profile must provide PostgreSQL logical replication, a pinned Debezium connector, a compatible event router and bounded WAL retention. Validate its output against the existing banking consumer contract. Disable the polling publisher when CDC is active so the comparison does not run two relays. Preserve original transaction identifiers and correlation metadata, and record connector health and lag. Run equivalent load and outage experiments before drawing conclusions.
+The optional Compose profile provides PostgreSQL logical replication, a pinned Debezium connector, a compatible event router and bounded WAL retention. The consumer checks each event against the original transaction. Disable the polling publisher when CDC is active so the comparison does not run two relays. Preserve original transaction identifiers and correlation metadata, and record connector health and lag. Run equivalent load and outage experiments before drawing conclusions.
 
 ## Limitations
 

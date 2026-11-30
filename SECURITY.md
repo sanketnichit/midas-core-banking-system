@@ -1,17 +1,22 @@
-# Security model
+# Security
 
-Midas is a local educational banking service. Do not expose it publicly or use real account information, money, identities or production credentials.
+Run Midas locally and use test data only. Do not expose it to the internet or use real bank details, money or personal information.
 
-- Operator access is privileged and configured by an environment token; choose a high-entropy random value.
-- Customers receive operator-provisioned random account-scoped tokens. Only token hashes are persisted; credentials expire after 24 hours and can be revoked.
-- Customer routes derive the sender from authentication. Operator routes are role-restricted. The dashboard holds credentials only in page memory.
-- The local HTTP and Kafka connections do not use TLS. Docker host ports bind to loopback.
-- The database role is privileged in this demonstration; the append-only journal trigger does not stop an administrator from altering the schema.
-- Keyed transfers and cash operations are deduplicated; unkeyed operator requests are not.
-- Customer onboarding, MFA, distributed rate limits, external payment authorization, comprehensive penetration testing and production secret management are out of scope.
+## Access
 
-Report suspected vulnerabilities privately through GitHub's repository security reporting feature if enabled. Avoid publishing credentials or personal data in an issue.
+- Set a random operator token in the environment. It grants full operator access.
+- Customer tokens are tied to one account, expire after 24 hours and can be revoked. Only their hashes are stored.
+- Delegated consent tokens expire after 15 minutes and allow limited account reads or one bounded payment.
+- The browser keeps tokens in memory, not persistent storage.
 
-- Delegated consent credentials are short-lived opaque bearer tokens, not an OAuth/FAPI authorization server. Optional-profile erasure is not full account erasure or statutory retention enforcement.
-- The EUR XML endpoint validates a private bundled schema with external resource resolution disabled; it is not an official ISO 20022 schema.
-- CDC mode uses privileged local replication access and a loopback-only Connect endpoint, exclusively for disposable research stacks.
+## Limits
+
+HTTP and Kafka do not use TLS in this setup. The database user has broad privileges and can bypass journal guards. Use an idempotency key for each money operation; unkeyed operator requests can be repeated.
+
+The consent module does not implement an OAuth/FAPI authorization server, customer onboarding, MFA or production identity checks. Optional-profile deletion does not erase all customer data, backups or financial records.
+
+The EUR XML parser uses a local schema and blocks external resource access. It does not implement an official ISO 20022 schema. CDC uses a privileged replication account and a loopback-only Connect endpoint. Use it only on a disposable research stack.
+
+## Reporting a problem
+
+Report suspected vulnerabilities privately through GitHub security reporting, if enabled. Do not include tokens, passwords or personal information in public issues.

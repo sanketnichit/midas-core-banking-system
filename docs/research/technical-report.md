@@ -4,7 +4,7 @@
 
 ## Abstract
 
-Midas Core is a local banking engineering laboratory combining PostgreSQL-backed accounting, Kafka event delivery, replay-safe operations and controlled failure experiments. We compare a scheduled transactional outbox relay with a Debezium PostgreSQL change-data-capture relay using the same banking workload and consumer. In the preliminary matched experiment, 144 measured synthetic transfers completed across 12 runs. Median run P50 insertion-to-receipt latency was 1573.250 ms versus 806.032 ms at one worker and 1717.657 ms versus 487.763 ms at four workers (polling versus CDC). The subsequent release experiment counterbalanced relay order and validated 576 measured transfers across 24 runs; CDC had lower median run P50 in all four configurations. These observations remain conditional on the two-second polling interval, small workload and hosted runner conditions. They do not establish production capacity, causal superiority or regulatory compliance.
+Midas Core is a local banking backend that uses PostgreSQL for accounting and Kafka for event delivery. It includes tests for retries and service failures. We compare a scheduled transactional outbox relay with a Debezium PostgreSQL change-data-capture relay using the same banking workload and consumer. In the preliminary matched experiment, 144 measured synthetic transfers completed across 12 runs. Median run P50 insertion-to-receipt latency was 1573.250 ms versus 806.032 ms at one worker and 1717.657 ms versus 487.763 ms at four workers (polling versus CDC). The subsequent release experiment counterbalanced relay order and validated 576 measured transfers across 24 runs; CDC had lower median run P50 in all four configurations. The results depend on the two-second polling interval, small workload and hosted runner conditions. They do not establish production capacity, causal superiority or regulatory compliance.
 
 ## 1. Research questions
 
@@ -14,11 +14,11 @@ Midas Core is a local banking engineering laboratory combining PostgreSQL-backed
 
 ## 2. System and verification design
 
-The INR engine commits balances, journal, transaction and outbox together. Ordered row locks serialize overlapping writes; keyed requests use a transaction-scoped advisory lock. Consumer reward processing is deduplicated and a durable receipt records the first successful processing. Full principal reversals append a linked compensating record rather than rewriting the original. The independent seeded balance model checks exact integer-cent expectations. Global reconciliation counts discrepancies rather than relying on net totals alone.
+The INR engine commits balances, journal, transaction and outbox together. Ordered row locks serialize overlapping writes; keyed requests use a transaction-scoped advisory lock. Consumer reward processing is deduplicated and a durable receipt records the first successful processing. Full principal reversals append a linked compensating record rather than rewriting the original. A separate model using integer paise checks the expected balances for fixed random seeds. Global reconciliation counts discrepancies rather than relying on net totals alone.
 
-The EUR and delegated-access laboratories explore local payment instructions, payee-name checks, consent and optional-data erasure. They are independent simulation features, not evidence of compliance with external banking standards.
+The EUR and consent modules cover local payment messages, payee-name checks and optional-profile deletion. They are independent simulation features, not evidence of compliance with external banking standards.
 
-## 3. Observed results and provenance
+## 3. Earlier test results
 
 | Evidence | Observation | Source |
 |---|---|---|
@@ -42,11 +42,11 @@ The stable release experiment uses two order blocks: polling-first and CDC-first
 | CDC first | 1 | 1588.887 | 734.271 |
 | CDC first | 4 | 1673.678 | 347.751 |
 
-The stable application build passed 83 tests; its Kafka recovery drill measured 5.040 s and PostgreSQL read recovery 0.729 s. See [release results](release-1.1-results.md) for provenance and scope.
+The stable application build passed 83 tests; its Kafka recovery drill measured 5.040 s and PostgreSQL read recovery 0.729 s. See [release results](release-1.1-results.md) for the source and test setup.
 
-## 5. Threats to validity
+## 5. Limitations
 
-A hosted runner is not controlled dedicated hardware; the reverse-order blocks run on separate runners, so order and runner variation are not fully separable. Small sample sizes and nearest-rank tail estimates limit precision. Database counters include observer activity and are not CPU measures. The polling interval is a major configuration variable. Receipt time includes transaction processing and is not exact commit-to-broker latency. Neither comparative broker outages nor production-scale workloads are established. A successful financial reconciliation cannot prove completeness of every business event.
+The two order blocks use separate hosted runners. Hardware differences may therefore affect the comparison. Small sample sizes and nearest-rank tail estimates limit precision. Database counters include observer activity and are not CPU measures. The polling interval is a major configuration variable. Receipt time includes transaction processing and is not exact commit-to-broker latency. Neither comparative broker outages nor production-scale workloads are established. A successful financial reconciliation cannot prove completeness of every business event.
 
 ## 6. Reproduction and scope
 
@@ -54,4 +54,4 @@ Use the linked commit and workflow artifacts to reproduce each recorded experime
 
 ## Conclusion
 
-The preliminary and counterbalanced release results support a narrow observation: both implemented relays completed the selected synthetic workload and CDC had lower median run P50 latency under the tested configuration. Stronger comparative conclusions require broader loads, multiple independent order blocks, matched outages, resource instrumentation and sensitivity to polling configuration. The repository is an engineering research demonstration, not a regulated banking system or peer-reviewed publication.
+Both relays completed the test workload. CDC had lower median run P50 latency in the configurations tested. Stronger comparative conclusions require broader loads, multiple independent order blocks, matched outages, resource instrumentation and sensitivity to polling configuration. The repository is an engineering research demonstration, not a regulated banking system or peer-reviewed publication.

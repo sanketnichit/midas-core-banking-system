@@ -1,6 +1,6 @@
 # EUR payment simulation
 
-This module is a local, operator-only research sandbox inspired by European credit-transfer workflows. It does not connect to banks, TIPS, RT1, SEPA clearing or a real verification network. It is not certified against ISO 20022, SCT Inst or the EPC Verification of Payee scheme. No real account identifiers or personal data should be entered.
+The EUR module lets an operator simulate European credit transfers locally. It does not connect to banks, TIPS, RT1, SEPA clearing or a real verification network. It is not certified against ISO 20022, SCT Inst or the EPC Verification of Payee scheme. No real account identifiers or personal data should be entered.
 
 ## Workflow
 
@@ -10,7 +10,7 @@ This module is a local, operator-only research sandbox inspired by European cred
 4. Atomically debit and credit the local accounts and append a balanced EUR journal posting.
 5. Retrieve the simulated settlement and reconcile both accounts.
 
-Name matching is a deliberately narrow heuristic: Unicode normalization, case folding, whitespace normalization, and a single-substitution close match. Unknown accounts return NOT_POSSIBLE and cannot be settled internally. This is not an implementation of the EPC matching specification. A known discrepancy requires explicit acknowledgment; no real-world policy is inferred from this local design.
+The name check normalizes Unicode, letter case and spaces. A name with one differing character can count as a close match. Unknown accounts return NOT_POSSIBLE and cannot be settled internally. This is not an implementation of the EPC matching specification. A known discrepancy requires explicit acknowledgment; this is a rule for the simulation only.
 
 ## API
 
@@ -41,4 +41,4 @@ References:
 - ECB Instant Payments Regulation: https://www.ecb.europa.eu/paym/retail/instant_payments/html/instant_payments_regulation.en.html
 - EPC Verification of Payee: https://www.europeanpaymentscouncil.eu/what-we-do/other-schemes/verification-payee-vop
 
-The candidate validates the private XML structure using the bundled [XSD](../../src/main/resources/schemas/midas-credit-transfer-v1.xsd), plus parser checks and business validation. [Example message](../../research/examples/euro-credit-transfer.xml). This is still not an official ISO 20022 schema.
+Version 1.1 validates the local XML structure using the bundled [XSD](../../src/main/resources/schemas/midas-credit-transfer-v1.xsd), plus parser checks and business validation. [Example message](../../research/examples/euro-credit-transfer.xml). This is still not an official ISO 20022 schema.

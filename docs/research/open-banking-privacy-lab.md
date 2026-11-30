@@ -1,10 +1,10 @@
 # Open Banking and privacy laboratory
 
-This local demonstration explores scoped delegated access and optional-data erasure. It is not an OAuth authorization server, a FAPI implementation, PSD2/PSD3 certification, GDPR compliance certification, or a real payment-service provider.
+This module lets a customer give a third party limited access and remove optional profile data. It is not an OAuth authorization server, a FAPI implementation, PSD2/PSD3 certification, GDPR compliance certification, or a real payment-service provider.
 
 ## Consent model
 
-An existing authenticated customer can issue a 15-minute opaque 256-bit bearer credential for an identified local account. Only the SHA-256 digest is stored; the raw token is returned once. The client label is customer-supplied descriptive metadata, not a verified third-party identity.
+A signed-in customer can create a random 256-bit token for their account. It expires after 15 minutes. Only the SHA-256 digest is stored; the raw token is returned once. The customer supplies the client label; it is not a verified identity.
 
 - ACCOUNT_READ: balance, currency and paginated account transaction history. No name or email in the balance response.
 - PAYMENT_INITIATE: one successful INR transfer, bound to a fixed existing recipient and maximum amount. A keyed identical retry returns the original transaction; changing the key or amount after consumption conflicts. The consent row, transfer and consumption record share a database transaction. This does not permit EUR transfers.
@@ -32,4 +32,4 @@ No verified third-party registration, authorization-code flow, PAR, PKCE, mTLS, 
 
 Tests exercise role separation, account ownership, expiry, revocation, scoped payment restrictions, concurrent retries and preservation of ledger records after optional-profile deletion.
 
-Candidate hardening: issuing a consent, modifying an optional profile and selective erasure acquire the same per-owner transaction advisory lock. This defines a serialized order; an operation occurring after erasure may create new optional data or a new grant, as intentionally allowed by this lab.
+Issuing consent, editing an optional profile and deleting it all use the same account-specific advisory lock. A customer can create a new profile or grant after deletion.

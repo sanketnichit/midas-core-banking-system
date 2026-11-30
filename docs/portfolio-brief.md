@@ -1,33 +1,32 @@
-# Midas Core — portfolio and research brief
+# Midas Core: project brief
 
-[Repository](https://github.com/sanketnichit/midas-core-banking-system) · [Stable v1.1.0](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0) · [Technical report](research/technical-report.md) · [Verified results](research/release-1.1-results.md)
+[Repository](https://github.com/sanketnichit/midas-core-banking-system) | [v1.1.0](https://github.com/sanketnichit/midas-core-banking-system/releases/tag/v1.1.0) | [Report](research/technical-report.md) | [Results](research/release-1.1-results.md)
 
-## What the project demonstrates
+Midas is an independent banking backend inspired by the JPMorgan Chase Forage exercise. It uses Java 17, Spring Boot, PostgreSQL, Kafka, Flyway and Docker Compose.
 
-An independent event-driven banking engineering laboratory inspired by the JPMorgan Chase Forage simulation. Built with Java 17, Spring Boot, PostgreSQL, Kafka, Flyway and Docker Compose. The core question is how to preserve financial consistency while separating transaction commits from asynchronous event processing.
+The main problem is keeping account balances correct while events are sent to Kafka separately from the banking transaction.
 
-## Engineering contributions
+## Main work
 
-- Atomic account, transaction, balanced journal and outbox writes; deterministic row locking and keyed retries.
-- Compensating reversals and independent seeded financial-model tests.
-- At-least-once Kafka delivery, reward deduplication, persistent retry state, recovery drills and end-to-end event correlation.
-- Matched polling-versus-Debezium CDC experiments with counterbalanced relay order and reproducible evidence.
-- Separate EUR payment and delegated consent/privacy laboratories.
+- Store balances, transactions, debit/credit entries and outbox events together.
+- Use ordered account locks and idempotency keys to handle retries and concurrent transfers.
+- Keep original records when reversing a transaction.
+- Test Kafka and PostgreSQL failures using a disposable local stack.
+- Compare scheduled polling with Debezium CDC using the same transaction workload.
+- Simulate EUR payments, third-party consent and optional-profile deletion.
 
-## Evidence at v1.1.0
+## Results
 
-83 automated tests passed. Both counterbalanced comparison blocks validated 576 measured transfers across 24 runs. CDC had lower median run P50 receipt latency in all four configurations; the result is specific to this workload and polling settings. Controlled Kafka recovery took 5.040 seconds and PostgreSQL read recovery 0.729 seconds in the release CI run.
+The v1.1.0 build passed 83 tests. The relay comparison covered 576 measured transfers across 24 runs. CDC had lower median run P50 receipt latency in all four configurations tested. The polling interval was two seconds.
 
-## Suggested CV description
+Kafka recovery took 5.040 seconds in the release drill. PostgreSQL read recovery took 0.729 seconds. These numbers describe the test environment, not a production service.
 
-Midas Core — Event-driven banking and distributed systems laboratory (Java, Spring Boot, PostgreSQL, Kafka, Debezium). Implemented replay-safe monetary operations, ordered locking, append-only journal reconciliation and controlled failure recovery; validated 83 automated tests and a 576-transfer polling-versus-CDC comparison with reproducible release evidence.
+## Demo
 
-Use only claims that you can personally explain and defend. This is an independent educational project, not employment at JPMorgan Chase, a regulated payment system, peer-reviewed research, or certified ISO 20022/FAPI/GDPR implementation.
+1. Start the local stack and open the dashboard.
+2. Create two test accounts and send a keyed transfer twice.
+3. Check the account history, journal reconciliation and event receipt.
+4. Reverse the transfer and inspect the original and reversal records.
+5. Open the released research results to compare the two Kafka delivery methods.
 
-## Demonstration sequence
-
-1. Start the local stack using the README and open the dashboard with synthetic data.
-2. Create accounts, make a keyed transfer and retry it; inspect transaction history and reconciliation.
-3. View the correlated outbox/consumer receipt and demonstrate a principal reversal.
-4. Explain the two relay architectures and show the released raw evidence rather than claiming live benchmark results.
-5. Discuss the limitations: local security, polling interval sensitivity, small synthetic workloads and absence of matched comparative fault experiments.
+This is a learning project, not a regulated bank or certified payment service. The experiments use small synthetic workloads on hosted runners and do not compare matched infrastructure outages across both relay modes.

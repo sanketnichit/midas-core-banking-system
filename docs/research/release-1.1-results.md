@@ -22,7 +22,7 @@ These are observations on a disposable local stack on hosted CI, not capacity gu
 
 ## Counterbalanced relay experiment
 
-24 measured runs, 576 measured synthetic transfers, excluding warmups. Both order blocks passed the raw evidence verifier. Each cell below is the median of three run-level P50 insertion-to-durable-consumer-receipt measurements.
+24 measured runs, 576 measured synthetic transfers, excluding warmups. Both order blocks passed the raw evidence verifier. Each number is the median of three runs' P50 latency, measured from outbox insertion to the saved consumer receipt.
 
 | Order block | Workers | Polling median run P50 (ms) | CDC median run P50 (ms) |
 |---|---:|---:|---:|
@@ -31,7 +31,7 @@ These are observations on a disposable local stack on hosted CI, not capacity gu
 | CDC first | 1 | 1588.887 | 734.271 |
 | CDC first | 4 | 1673.678 | 347.751 |
 
-CDC had lower median run P50 latency in all four tested configurations. Polling uses a two-second scheduling delay and batches up to 20 events. The experimental blocks run on separate hosted runners, so runner differences and order cannot be fully disentangled. These results do not establish universal superiority, production throughput or matched outage recovery.
+CDC had lower median run P50 latency in all four tested configurations. Polling uses a two-second scheduling delay and batches up to 20 events. The experimental blocks run on separate hosted runners, so runner differences may affect the comparison. These results do not show that CDC is always faster, or how either relay performs in production or during matched outages.
 
 ## Reproduce and inspect
 
